@@ -75,6 +75,11 @@ def client(core, codec):
         auth=AuthService(core, codec),
         agents=core,
         farmers=core,
+        fields=core,
+        cycles=core,
+        expenses=core,
+        crops=core,
+        seasons=core,
     )
     app = create_app(build_settings(max_page_size=10), container)
     return TestClient(app, raise_server_exceptions=False)

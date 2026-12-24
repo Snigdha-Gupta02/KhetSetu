@@ -15,7 +15,14 @@ from khetsetu_shared.middleware import RequestIdMiddleware
 from app.api.middleware.body_limit import BodySizeLimitMiddleware
 from app.api.middleware.rate_limit import RateLimitMiddleware
 from app.api.middleware.timeout import RequestTimeoutMiddleware
-from app.api.routers import agent_router, auth_router, farmer_router
+from app.api.routers import (
+    agent_router,
+    auth_router,
+    expense_router,
+    farmer_router,
+    field_router,
+    master_router,
+)
 from app.container import GatewayContainer, build_container
 from app.core.config import GatewaySettings
 from app.core.rate_limiter import SlidingWindowRateLimiter
@@ -64,8 +71,15 @@ def create_app(
     if container is not None:
         app.state.container = container
     api = APIRouter(prefix=API_PREFIX)
-    for router in (auth_router.router, agent_router.router, farmer_router.router):
-        api.include_router(router)
+    for router in (
+        auth_router,
+        agent_router,
+        farmer_router,
+        field_router,
+        expense_router,
+        master_router,
+    ):
+        api.include_router(router.router)
     app.include_router(api)
     register_exception_handlers(app)
     _add_protection(app, settings)

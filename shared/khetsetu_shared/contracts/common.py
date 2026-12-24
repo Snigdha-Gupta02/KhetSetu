@@ -52,6 +52,66 @@ class LandOwnership(StrEnum):
     SHARECROPPER = "SHARECROPPER"
 
 
+class Season(StrEnum):
+    """Indian farming seasons."""
+
+    KHARIF = "KHARIF"
+    RABI = "RABI"
+    ZAID = "ZAID"
+
+
+class SoilType(StrEnum):
+    """Soil types a field can have."""
+
+    SANDY = "SANDY"
+    LOAMY = "LOAMY"
+    CLAY = "CLAY"
+    SILT = "SILT"
+    BLACK = "BLACK"
+    RED = "RED"
+    ALLUVIAL = "ALLUVIAL"
+    OTHER = "OTHER"
+
+
+class IrrigationSource(StrEnum):
+    """Where a field gets its water."""
+
+    RAINFED = "RAINFED"
+    CANAL = "CANAL"
+    BOREWELL = "BOREWELL"
+    WELL = "WELL"
+    TANK = "TANK"
+    DRIP = "DRIP"
+    OTHER = "OTHER"
+
+
+class WaterNeed(StrEnum):
+    """How much water a crop needs."""
+
+    LOW = "LOW"
+    MEDIUM = "MEDIUM"
+    HIGH = "HIGH"
+
+
+class ExpenseCategory(StrEnum):
+    """Kinds of cost a farmer records (ENT-5)."""
+
+    SEED = "SEED"
+    FERTILISER = "FERTILISER"
+    PESTICIDE = "PESTICIDE"
+    LABOUR = "LABOUR"
+    MACHINERY = "MACHINERY"
+    IRRIGATION = "IRRIGATION"
+    OTHER = "OTHER"
+
+
+class CycleStatus(StrEnum):
+    """State of a crop cycle."""
+
+    ACTIVE = "ACTIVE"
+    COMPLETED = "COMPLETED"
+
+
 class Actor(BaseModel):
     """The verified person behind a request."""
 

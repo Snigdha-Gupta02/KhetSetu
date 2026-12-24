@@ -64,6 +64,12 @@ class ConflictError(PublicAppError):
     code = "CONFLICT"
 
 
+class ConfirmationRequiredError(PublicAppError):
+    """The request is allowed but has warnings the user must confirm first."""
+
+    code = "CONFIRMATION_REQUIRED"
+
+
 class PayloadTooLargeError(PublicAppError):
     """The request body is bigger than the allowed size."""
 

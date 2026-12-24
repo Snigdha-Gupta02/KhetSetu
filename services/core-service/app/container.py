@@ -10,9 +10,14 @@ from app.core.database import DatabaseManager
 from app.core.hasher import PasswordHasher
 from app.repositories.unit_of_work import DatabaseUnitOfWork
 from app.services.auth_service import AuthService
-from app.services.farmer_access import FarmerAccessPolicy
+from app.services.cycle_service import CycleService
+from app.services.expense_service import ExpenseService
+from app.services.farm_record_loader import FarmRecordLoader
+from app.services.farmer_access import FarmerAccessGuard, FarmerAccessPolicy
 from app.services.farmer_service import FarmerService
+from app.services.field_service import FieldService
 from app.services.lockout_policy import LockoutPolicy
+from app.services.master_data_service import CropService, SeasonService
 from app.services.user_service import UserService
 
 
@@ -23,11 +28,20 @@ class ServiceContainer:
     auth: AuthService
     users: UserService
     farmers: FarmerService
+    fields: FieldService
+    cycles: CycleService
+    expenses: ExpenseService
+    crops: CropService
+    seasons: SeasonService
 
 
 def build_container(settings: CoreSettings, database: DatabaseManager) -> ServiceContainer:
     """Wire the real services from settings and a database manager."""
     hasher = PasswordHasher()
+    max_page_size = settings.max_page_size
+    access_policy = FarmerAccessPolicy()
+    guard = FarmerAccessGuard(access_policy)
+    loader = FarmRecordLoader(guard)
 
     def unit_of_work_factory() -> DatabaseUnitOfWork:
         return DatabaseUnitOfWork(database)
@@ -35,8 +49,11 @@ def build_container(settings: CoreSettings, database: DatabaseManager) -> Servic
     policy = LockoutPolicy(settings.max_failed_logins, timedelta(minutes=settings.lockout_minutes))
     return ServiceContainer(
         auth=AuthService(unit_of_work_factory, hasher, policy),
-        users=UserService(unit_of_work_factory, hasher, settings.max_page_size),
-        farmers=FarmerService(
-            unit_of_work_factory, hasher, FarmerAccessPolicy(), settings.max_page_size
-        ),
+        users=UserService(unit_of_work_factory, hasher, max_page_size),
+        farmers=FarmerService(unit_of_work_factory, hasher, access_policy, max_page_size),
+        fields=FieldService(unit_of_work_factory, guard, loader, max_page_size),
+        cycles=CycleService(unit_of_work_factory, loader, max_page_size),
+        expenses=ExpenseService(unit_of_work_factory, guard, loader, max_page_size),
+        crops=CropService(unit_of_work_factory, max_page_size),
+        seasons=SeasonService(unit_of_work_factory, max_page_size),
     )

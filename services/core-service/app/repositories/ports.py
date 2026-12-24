@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from datetime import datetime
+from decimal import Decimal
 from typing import Protocol
 from uuid import UUID
 
@@ -26,6 +27,7 @@ class FarmerRecord(Protocol):
 
     id: UUID
     agent_id: UUID
+    total_land_acres: Decimal
 
 
 class LoginStore(Protocol):
