@@ -8,9 +8,8 @@ from khetsetu_shared.contracts.auth import TokenResponse
 from pydantic import ValidationError
 
 from app.clients.api_client import ApiClient, ApiError
+from app.controllers.outcome import INVALID_INPUT_MESSAGE
 from app.core.session_manager import SessionManager
-
-INVALID_INPUT_MESSAGE = "Please check the details you entered"
 
 
 class LoginController:

@@ -2,15 +2,26 @@
 
 from __future__ import annotations
 
+from collections.abc import Callable
+
 import httpx
 import streamlit as st
+from khetsetu_shared.contracts.common import Role
 
 from app.clients.api_client import ApiClient
+from app.clients.farm_api import FarmApi
+from app.controllers.admin_controller import AdminController
+from app.controllers.agent_controller import AgentController
 from app.controllers.login_controller import LoginController
 from app.core.config import FrontendSettings
 from app.core.session_manager import SessionManager
+from app.views.admin_views import render_agents_view, render_master_view
+from app.views.entry_forms_view import render_forms_view
+from app.views.farmer_records_view import render_records_view
 from app.views.home_view import render_home_view
 from app.views.login_view import render_login_view
+
+HOME = "Home"
 
 
 @st.cache_resource
@@ -23,15 +34,40 @@ def build_api_client() -> ApiClient:
     return ApiClient(http_client)
 
 
+def build_pages(role: Role | None, session: SessionManager) -> dict[str, Callable[[], None]]:
+    """Return the screens a role may open, by menu label."""
+    farm_api = FarmApi(build_api_client())
+    pages: dict[str, Callable[[], None]] = {HOME: lambda: render_home_view(session)}
+    if role == Role.ADMIN:
+        admin = AdminController(farm_api, session)
+        pages["Field agents"] = lambda: render_agents_view(admin)
+        pages["Master data"] = lambda: render_master_view(admin)
+    elif role == Role.AGENT:
+        agent = AgentController(farm_api, session)
+        pages["My farmers"] = lambda: render_records_view(agent)
+        pages["Forms"] = lambda: render_forms_view(agent)
+    return pages
+
+
+def render_app(session: SessionManager, login: LoginController) -> None:
+    """Show the menu for the logged-in role and the chosen screen."""
+    pages = build_pages(session.current_role(), session)
+    choice = st.sidebar.radio("Menu", list(pages))
+    if st.sidebar.button("Log out"):
+        login.log_out()
+        st.rerun()
+    pages[choice]()
+
+
 def main() -> None:
-    """Show the login page, or the home page once logged in."""
+    """Show the login page, or the app once logged in."""
     st.set_page_config(page_title="KhetSetu")
     session = SessionManager(st.session_state)
-    controller = LoginController(build_api_client(), session)
+    login = LoginController(build_api_client(), session)
     if session.is_logged_in():
-        render_home_view(session, controller)
+        render_app(session, login)
     else:
-        render_login_view(controller)
+        render_login_view(login)
 
 
 main()
