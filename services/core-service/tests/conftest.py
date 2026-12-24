@@ -11,6 +11,10 @@ from pydantic import SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
 from sqlalchemy import text
 
+TRUNCATE_ALL = (
+    "TRUNCATE core.expenses, core.crop_cycles, core.fields, core.crops, "
+    "core.season_calendar, core.farmers, core.users CASCADE"
+)
 SERVICE_ROOT = Path(__file__).resolve().parent.parent
 
 
@@ -45,7 +49,7 @@ def migrated_database(test_database_url: str) -> str:
 async def database(migrated_database: str):
     manager = DatabaseManager(build_settings(migrated_database))
     async with manager.session() as session:
-        await session.execute(text("TRUNCATE core.farmers, core.users CASCADE"))
+        await session.execute(text(TRUNCATE_ALL))
     yield manager
     await manager.dispose()
 
@@ -57,6 +61,7 @@ def async_test_url(migrated_database: str) -> str:
 
 def build_test_container(store):
     from datetime import timedelta
+    from types import SimpleNamespace
 
     from app.container import ServiceContainer
     from app.core.hasher import PasswordHasher
@@ -68,8 +73,21 @@ def build_test_container(store):
 
     hasher = PasswordHasher()
     policy = LockoutPolicy(3, timedelta(minutes=1))
+    unused = SimpleNamespace()
     return ServiceContainer(
         auth=AuthService(store.unit_of_work, hasher, policy),
         users=UserService(store.unit_of_work, hasher, 50),
         farmers=FarmerService(store.unit_of_work, hasher, FarmerAccessPolicy(), 50),
+        fields=unused,
+        cycles=unused,
+        expenses=unused,
+        crops=unused,
+        seasons=unused,
     )
+
+
+@pytest.fixture
+async def world(database, migrated_database):
+    from tests.farm_world import create_world
+
+    return await create_world(database, migrated_database)

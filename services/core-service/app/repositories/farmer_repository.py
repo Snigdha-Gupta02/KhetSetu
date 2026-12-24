@@ -6,12 +6,13 @@ from uuid import UUID
 
 from khetsetu_shared.contracts.common import Role
 from khetsetu_shared.contracts.people import FarmerCreate
-from sqlalchemy import func, select, update
+from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.domain.login import LoginRecord, LoginState
 from app.models.farmer_model import Farmer
 from app.repositories.login_state_queries import LoginStateQueries
+from app.repositories.paging import fetch_page
 
 
 class FarmerRepository:
@@ -51,13 +52,8 @@ class FarmerRepository:
         self, agent_id: UUID | None, limit: int, offset: int
     ) -> tuple[list[Farmer], int]:
         """Return one page of active farmers, optionally only one agent's, and the total."""
-        conditions = [Farmer.voided_at.is_(None)]
-        if agent_id is not None:
-            conditions.append(Farmer.agent_id == agent_id)
-        page = select(Farmer).where(*conditions).order_by(Farmer.created_at, Farmer.id)
-        count = select(func.count()).select_from(Farmer).where(*conditions)
-        rows = await self._session.scalars(page.limit(limit).offset(offset))
-        return list(rows), await self._session.scalar(count) or 0
+        conditions = [] if agent_id is None else [Farmer.agent_id == agent_id]
+        return await fetch_page(self._session, Farmer, conditions, limit, offset)
 
     async def update_agent(self, farmer_id: UUID, agent_id: UUID) -> None:
         """Assign the farmer to a field agent."""
