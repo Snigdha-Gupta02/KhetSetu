@@ -2,16 +2,19 @@
 
 from __future__ import annotations
 
-from app.clients.farm_api import FarmApi
+from typing import Generic, TypeVar
+
 from app.core.session_manager import SessionManager
 
+ApiT = TypeVar("ApiT")
 
-class SessionController:
+
+class SessionController(Generic[ApiT]):
     """Holds the gateway resources and the current login."""
 
-    def __init__(self, farm_api: FarmApi, session: SessionManager) -> None:
+    def __init__(self, api: ApiT, session: SessionManager) -> None:
         """Receive collaborators; none is created here."""
-        self._farm_api = farm_api
+        self._api = api
         self._session = session
 
     def _token(self) -> str:
