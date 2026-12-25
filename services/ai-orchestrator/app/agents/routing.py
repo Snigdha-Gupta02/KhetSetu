@@ -24,4 +24,10 @@ ROLE_AGENTS: dict[Role, frozenset[AgentName]] = {
     ),
 }
 
-IMPLEMENTED_AGENTS = frozenset({AgentName.DATA_ENTRY})
+DATA_ENTRY_NODE = "extract"
+BALANCE_NODE = "balance"
+
+AGENT_NODES: dict[AgentName, str] = {
+    AgentName.DATA_ENTRY: DATA_ENTRY_NODE,
+    AgentName.BALANCE_SHEET: BALANCE_NODE,
+}

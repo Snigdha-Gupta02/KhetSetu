@@ -9,7 +9,7 @@ from uuid import UUID
 from khetsetu_shared.contracts.common import Language
 from pydantic import BaseModel, ConfigDict, Field
 
-from app.domain.enums import ThreadStatus
+from app.domain.enums import AgentName, ThreadStatus
 
 
 class ChatThread(BaseModel):
@@ -21,6 +21,7 @@ class ChatThread(BaseModel):
     actor_id: UUID
     status: ThreadStatus
     language: Language
+    agent: AgentName | None = None
     transcript: list[str] = Field(default_factory=list)
     draft: dict[str, Any] | None = None
     summary: str | None = None

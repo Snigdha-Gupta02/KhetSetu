@@ -26,6 +26,10 @@ class CropStore(Protocol):
         """Return the active crop with this id."""
         ...
 
+    async def names_by_id(self, crop_ids: set[UUID]) -> dict[UUID, str]:
+        """Return the names of the crops, including voided ones."""
+        ...
+
     async def find_by_name(self, name: str) -> MasterRecord | None:
         """Return the active crop with this name."""
         ...

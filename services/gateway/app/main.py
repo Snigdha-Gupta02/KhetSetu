@@ -22,7 +22,9 @@ from app.api.routers import (
     expense_router,
     farmer_router,
     field_router,
+    income_router,
     master_router,
+    report_router,
 )
 from app.container import GatewayContainer, build_container
 from app.core.config import GatewaySettings
@@ -84,6 +86,8 @@ def create_app(
         field_router,
         expense_router,
         master_router,
+        income_router,
+        report_router,
         chat_router,
     ):
         api.include_router(router.router)

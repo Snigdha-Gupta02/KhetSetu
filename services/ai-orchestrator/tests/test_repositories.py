@@ -2,7 +2,7 @@ import asyncio
 from datetime import UTC, datetime, timedelta
 from uuid import uuid4
 
-from app.domain.enums import ThreadStatus
+from app.domain.enums import AgentName, ThreadStatus
 from app.domain.thread import AgentCall, ChatThread
 from app.models.chat_models import AgentLogRow
 from app.repositories.unit_of_work import DatabaseUnitOfWork
@@ -90,3 +90,11 @@ async def test_logs_keep_agent_tools_result_source_and_request_id(database):
         Source.CHAT,
     )
     assert row.actor_id == ACTOR.id
+
+
+async def test_thread_remembers_which_agent_it_is_with(database):
+    thread = waiting_thread(agent=AgentName.BALANCE_SHEET, status=ThreadStatus.ASKING)
+    async with DatabaseUnitOfWork(database) as unit_of_work:
+        await unit_of_work.threads.save(thread)
+    async with DatabaseUnitOfWork(database) as unit_of_work:
+        assert (await unit_of_work.threads.find(thread.id)).agent == AgentName.BALANCE_SHEET

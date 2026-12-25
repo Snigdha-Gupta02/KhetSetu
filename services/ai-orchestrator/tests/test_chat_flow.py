@@ -151,8 +151,8 @@ async def test_message_that_fits_no_agent_is_refused_politely():
 
 
 async def test_agents_that_do_not_exist_yet_say_so():
-    flow = build(intents=({"intent": "INCOME_OR_PROFIT"},))
-    reply = await flow.container.chat.chat(AGENT, message("what is my profit"))
+    flow = build(intents=({"intent": "ADD_SCHEME"},))
+    reply = await flow.container.chat.chat(AGENT, message("add a scheme"))
     assert reply.outcome == ChatOutcome.REPLY
     assert "not available" in reply.message
 

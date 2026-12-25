@@ -69,6 +69,13 @@ class ExpenseRepository:
         """Count active expenses recorded against the crop cycle."""
         return await self._count_active(Expense.cycle_id == cycle_id)
 
+    async def all_for_farmer(self, farmer_id: UUID) -> list[Expense]:
+        """Return every active expense of the farmer."""
+        statement = select(Expense).where(
+            Expense.farmer_id == farmer_id, Expense.voided_at.is_(None)
+        )
+        return list((await self._session.scalars(statement)).all())
+
     async def void(self, expense_id: UUID, reason: str) -> None:
         """Void the expense."""
         await self._void_queries.void(expense_id, reason)

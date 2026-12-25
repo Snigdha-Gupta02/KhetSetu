@@ -148,3 +148,44 @@ async def test_cycle_and_master_data_routes(api, world):
         headers=headers(world.admin),
     )
     assert bad_season.status_code == 422
+
+
+async def test_income_report_and_setting_routes(api, world):
+    base = f"/internal/v1/farmers/{world.farmer.id}"
+    sale = {
+        "type": "SALE",
+        "crop_id": str(world.crop_id),
+        "quantity": "10",
+        "unit": "q",
+        "price": "100.50",
+        "date": date.today().isoformat(),
+    }
+    created = await api.post(f"{base}/incomes", json=sale, headers=headers(world.agent))
+    assert (created.status_code, created.json()["amount"]) == (201, "1005.00")
+    report = await api.get(
+        f"{base}/balance-sheet", params={"season": "RABI"}, headers=headers(world.farmer)
+    )
+    assert report.status_code == 200
+    unfiltered = await api.get(f"{base}/balance-sheet", headers=headers(world.farmer))
+    assert unfiltered.json()["by_crop"][0]["label"] == "Wheat"
+    assert unfiltered.json()["total_income"] == "1005.00"
+    refused = await api.put(
+        "/internal/v1/settings/general-cost",
+        json={"mode": "SPLIT_BY_AREA"},
+        headers=headers(world.agent),
+    )
+    assert refused.status_code == 403
+    changed = await api.put(
+        "/internal/v1/settings/general-cost",
+        json={"mode": "SPLIT_BY_AREA"},
+        headers=headers(world.admin),
+    )
+    assert changed.json() == {"mode": "SPLIT_BY_AREA"}
+
+
+async def test_invalid_income_is_rejected(api, world):
+    bad = {"type": "SALE", "date": date.today().isoformat()}
+    response = await api.post(
+        f"/internal/v1/farmers/{world.farmer.id}/incomes", json=bad, headers=headers(world.agent)
+    )
+    assert response.status_code == 422
