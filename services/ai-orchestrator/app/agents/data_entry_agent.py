@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import logging
 from collections.abc import Callable
 from datetime import date
 from typing import Any
@@ -11,26 +10,24 @@ from khetsetu_shared.contracts.chat import ChatOutcome
 from khetsetu_shared.errors import AppError
 from pydantic import ValidationError
 
+from app.agents.chat_agent import RESULT_INVALID_OUTPUT, RESULT_QUESTION, ChatAgent
 from app.agents.entry_draft import EntryDraft
 from app.agents.entry_kinds import EntryHandler
 from app.agents.name_resolver import NeedsAnswer
 from app.agents.state import ChatState, Reply
 from app.domain.enums import AgentName, EntryKind
-from app.domain.thread import AgentCall
 from app.llm.client import LlmClient
 from app.llm.retry import structured_or_none
 from app.prompts.library import PromptLibrary
 
-logger = logging.getLogger(__name__)
-
 LINE_SEPARATOR = "\n"
 RESULT_SUMMARY_SHOWN = "SUMMARY_SHOWN"
-RESULT_QUESTION = "QUESTION"
-RESULT_INVALID_OUTPUT = "INVALID_OUTPUT"
 
 
-class DataEntryAgent:
+class DataEntryAgent(ChatAgent):
     """Turns chat text into a validated entry that waits for Yes or No."""
+
+    agent_name = AgentName.DATA_ENTRY
 
     def __init__(
         self,
@@ -40,9 +37,9 @@ class DataEntryAgent:
         today: Callable[[], date],
     ) -> None:
         """Receive collaborators; none is created here."""
+        super().__init__(prompts)
         self._llm = llm
         self._handlers = handlers
-        self._prompts = prompts
         self._today = today
 
     async def extract(self, state: ChatState) -> dict[str, Any]:
@@ -75,8 +72,7 @@ class DataEntryAgent:
         try:
             resolved = await handler.resolve(state.actor, draft, used_tools)
         except NeedsAnswer as needed:
-            values = self._answer_values(state, needed)
-            return self._question(state, needed.key, values, RESULT_QUESTION, used_tools)
+            return self._needs_answer(state, needed, used_tools)
         except ValidationError as error:
             fields = self._invalid_fields(state, error)
             key, values = ("ask_invalid", {"fields": fields}) if fields else ("ask_rephrase", {})
@@ -98,34 +94,7 @@ class DataEntryAgent:
         except (ValueError, KeyError):
             return None
 
-    def _answer_values(self, state: ChatState, needed: NeedsAnswer) -> dict[str, str]:
-        values = dict(needed.values)
-        values["kind"] = self._prompts.kind_label(state.language, values["kind"])
-        return values
-
     def _invalid_fields(self, state: ChatState, error: ValidationError) -> str:
         names = dict.fromkeys(str(item["loc"][0]) for item in error.errors() if item["loc"])
         labels = [self._prompts.field_label(state.language, name) for name in names]
         return ", ".join(labels)
-
-    def _question(
-        self,
-        state: ChatState,
-        key: str,
-        values: dict[str, str],
-        result: str,
-        tools: list[str],
-    ) -> dict[str, Any]:
-        message = self._prompts.message(state.language, key, **values)
-        return {
-            "reply": Reply(outcome=ChatOutcome.QUESTION, message=message),
-            "calls": [self._call(result, tools)],
-        }
-
-    def _failed(self, error: AppError, tools: list[str]) -> dict[str, Any]:
-        logger.warning("Data entry stopped: %s", error.code)
-        return {"failure": error, "calls": [self._call(f"ERROR_{error.code}", tools)]}
-
-    @staticmethod
-    def _call(result: str, tools: list[str]) -> AgentCall:
-        return AgentCall(agent=AgentName.DATA_ENTRY.value, tools=tools, result=result)

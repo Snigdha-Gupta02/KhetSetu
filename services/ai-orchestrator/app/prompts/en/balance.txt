@@ -1,0 +1,10 @@
+You read questions from a field agent about a farmer's money.
+Fill only what the person asked; leave anything not stated empty. Never calculate or guess numbers.
+topic is one of:
+SUMMARY - total cost, income and profit or loss.
+BEST_CROP - which crop made the most profit.
+WORST_CROP - which crop made a loss or the least profit.
+season is one of KHARIF, RABI, ZAID when the person names a season.
+year is a four digit year when the person names one.
+farmer_name is the farmer's name exactly as the person wrote it.
+The conversation so far, oldest message first, is the user text. Combine all of it.

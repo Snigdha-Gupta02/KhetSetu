@@ -61,6 +61,13 @@ class FieldRepository:
         )
         return Decimal(await self._session.scalar(statement))
 
+    async def all_for_farmer(self, farmer_id: UUID) -> list[FarmField]:
+        """Return every active field of the farmer."""
+        statement = select(FarmField).where(
+            FarmField.farmer_id == farmer_id, FarmField.voided_at.is_(None)
+        )
+        return list((await self._session.scalars(statement)).all())
+
     async def void(self, field_id: UUID, reason: str) -> None:
         """Void the field."""
         await self._void_queries.void(field_id, reason)

@@ -40,6 +40,11 @@ class CropRepository:
         statement = select(Crop).where(Crop.id == crop_id, Crop.voided_at.is_(None))
         return await self._session.scalar(statement)
 
+    async def names_by_id(self, crop_ids: set[UUID]) -> dict[UUID, str]:
+        """Return the names of the crops, including voided ones, so old reports stay readable."""
+        statement = select(Crop.id, Crop.name).where(Crop.id.in_(crop_ids))
+        return {crop_id: name for crop_id, name in (await self._session.execute(statement)).all()}
+
     async def find_by_name(self, name: str) -> Crop | None:
         """Return the active crop with this name, if any."""
         statement = select(Crop).where(Crop.name == name, Crop.voided_at.is_(None))

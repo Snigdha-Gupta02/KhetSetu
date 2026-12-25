@@ -15,7 +15,11 @@
   "summary_field": "कृपया पुष्टि करें: किसान {farmer} के लिए नया खेत \"{field}\", {area} एकड़, मिट्टी {soil}, सिंचाई {irrigation}। सहेजें? (हाँ या नहीं)",
   "summary_crop_cycle": "कृपया पुष्टि करें: किसान {farmer}, खेत {field}, फसल {crop}, सीज़न {season} {year}, बुवाई की तारीख़ {date}, {area} एकड़। सहेजें? (हाँ या नहीं)",
   "no_quantity": "नहीं बताई",
-  "kinds": {"farmer": "किसान", "field": "खेत", "crop": "फसल"},
+  "kinds": {
+    "farmer": "किसान",
+    "field": "खेत",
+    "crop": "फसल"
+  },
   "fields": {
     "farmer_name": "किसान का नाम",
     "field_name": "खेत का नाम",
@@ -32,5 +36,16 @@
     "sowing_date": "बुवाई की तारीख़",
     "quantity": "मात्रा",
     "unit": "इकाई"
-  }
+  },
+  "balance_summary": "{farmer}{period}: कुल खर्च ₹{expense}, कुल कमाई ₹{income}, {outcome}।",
+  "balance_crop_line": "{crop}: खर्च ₹{expense}, कमाई ₹{income}, {outcome}",
+  "balance_best": "{farmer}{period}: {crop} से सबसे ज़्यादा नफ़ा हुआ, ₹{profit} (खर्च ₹{expense}, कमाई ₹{income})।",
+  "balance_no_profit": "{farmer}{period} किसी फसल से नफ़ा नहीं हुआ।",
+  "balance_worst": "{farmer}{period}: {crop} में ₹{loss} का नुकसान हुआ (खर्च ₹{expense}, कमाई ₹{income})।",
+  "balance_no_loss": "{farmer}{period} किसी फसल में नुकसान नहीं हुआ।",
+  "balance_empty": "{farmer}{period} का अभी कोई रिकॉर्ड नहीं है।",
+  "outcome_profit": "नफ़ा ₹{amount}",
+  "outcome_loss": "नुकसान ₹{amount}",
+  "outcome_even": "न नफ़ा न नुकसान",
+  "period": " {when} में"
 }

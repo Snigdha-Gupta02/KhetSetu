@@ -12,7 +12,7 @@ from sqlalchemy import DateTime, String, Text, func
 from sqlalchemy.dialects.postgresql import JSONB, UUID
 from sqlalchemy.orm import Mapped, mapped_column
 
-from app.domain.enums import ThreadStatus
+from app.domain.enums import AgentName, ThreadStatus
 from app.models.base import Base
 
 ENUM_LENGTH = 24
@@ -31,6 +31,9 @@ class ThreadRow(Base):
         enum_column(ThreadStatus, ENUM_LENGTH), nullable=False
     )
     language: Mapped[Language] = mapped_column(enum_column(Language, ENUM_LENGTH), nullable=False)
+    agent: Mapped[AgentName | None] = mapped_column(
+        enum_column(AgentName, ENUM_LENGTH), nullable=True
+    )
     transcript: Mapped[list[str]] = mapped_column(JSONB, nullable=False)
     draft: Mapped[dict[str, Any] | None] = mapped_column(JSONB, nullable=True)
     summary: Mapped[str | None] = mapped_column(Text, nullable=True)

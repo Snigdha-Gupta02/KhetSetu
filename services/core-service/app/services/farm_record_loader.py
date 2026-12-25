@@ -7,13 +7,14 @@ from uuid import UUID
 from khetsetu_shared.contracts.common import Actor
 from khetsetu_shared.errors import NotFoundError
 
-from app.repositories.farm_ports import CycleRecord, ExpenseRecord, FieldRecord
+from app.repositories.farm_ports import CycleRecord, ExpenseRecord, FieldRecord, IncomeRecord
 from app.repositories.unit_of_work import UnitOfWork
 from app.services.farmer_access import FarmerAccessGuard
 
 FIELD_NOT_FOUND = "Field not found"
 CYCLE_NOT_FOUND = "Crop cycle not found"
 EXPENSE_NOT_FOUND = "Expense not found"
+INCOME_NOT_FOUND = "Income not found"
 
 
 class FarmRecordLoader:
@@ -58,6 +59,16 @@ class FarmRecordLoader:
             raise NotFoundError(EXPENSE_NOT_FOUND)
         await self._guard.load_for_edit(unit_of_work, actor, expense.farmer_id)
         return expense
+
+    async def income_for_edit(
+        self, unit_of_work: UnitOfWork, actor: Actor, income_id: UUID
+    ) -> IncomeRecord:
+        """Return the income if the actor may change its farmer's data."""
+        income = await unit_of_work.incomes.find_by_id(income_id)
+        if income is None:
+            raise NotFoundError(INCOME_NOT_FOUND)
+        await self._guard.load_for_edit(unit_of_work, actor, income.farmer_id)
+        return income
 
     @staticmethod
     async def _find_field(unit_of_work: UnitOfWork, field_id: UUID) -> FieldRecord:

@@ -15,7 +15,11 @@
   "summary_field": "Please confirm: new field \"{field}\" for farmer {farmer}, {area} acres, soil {soil}, irrigation {irrigation}. Save this? (Yes or No)",
   "summary_crop_cycle": "Please confirm: farmer {farmer}, field {field}, crop {crop}, season {season} {year}, sowing date {date}, {area} acres. Save this? (Yes or No)",
   "no_quantity": "not given",
-  "kinds": {"farmer": "farmer", "field": "field", "crop": "crop"},
+  "kinds": {
+    "farmer": "farmer",
+    "field": "field",
+    "crop": "crop"
+  },
   "fields": {
     "farmer_name": "farmer name",
     "field_name": "field name",
@@ -32,5 +36,16 @@
     "sowing_date": "sowing date",
     "quantity": "quantity",
     "unit": "unit"
-  }
+  },
+  "balance_summary": "{farmer}{period}: total expense ₹{expense}, total income ₹{income}, {outcome}.",
+  "balance_crop_line": "{crop}: cost ₹{expense}, income ₹{income}, {outcome}",
+  "balance_best": "{farmer}{period}: {crop} made the most profit, ₹{profit} (cost ₹{expense}, income ₹{income}).",
+  "balance_no_profit": "No crop made a profit for {farmer}{period}.",
+  "balance_worst": "{farmer}{period}: {crop} made a loss of ₹{loss} (cost ₹{expense}, income ₹{income}).",
+  "balance_no_loss": "No crop made a loss for {farmer}{period}.",
+  "balance_empty": "There are no records for {farmer}{period} yet.",
+  "outcome_profit": "profit ₹{amount}",
+  "outcome_loss": "loss ₹{amount}",
+  "outcome_even": "no profit or loss",
+  "period": " in {when}"
 }
