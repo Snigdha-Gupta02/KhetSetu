@@ -9,6 +9,7 @@ from khetsetu_shared.contracts.common import Season, SoilType, WaterNeed
 from khetsetu_shared.contracts.farm import MAX_YEAR, MIN_YEAR
 
 from app.controllers.admin_controller import AdminController
+from app.controllers.money_controller import MoneyController
 from app.views.form_helpers import (
     load_page,
     pick,
@@ -16,6 +17,7 @@ from app.views.form_helpers import (
     report,
     show_table,
 )
+from app.views.income_views import render_general_cost_setting
 
 
 def render_agents_view(controller: AdminController) -> None:
@@ -41,14 +43,16 @@ def render_assignment(controller: AdminController, agents: list) -> None:
         report(controller.assign_farmer(farmer.id, agent.id))
 
 
-def render_master_view(controller: AdminController) -> None:
-    """Maintain the crop list and the season calendar."""
+def render_master_view(controller: AdminController, money: MoneyController) -> None:
+    """Maintain the crop list, the season calendar and the general cost setting."""
     st.header("Master data")
-    crops_tab, seasons_tab = st.tabs(["Crops", "Season calendar"])
+    crops_tab, seasons_tab, settings_tab = st.tabs(["Crops", "Season calendar", "Settings"])
     with crops_tab:
         render_crops(controller)
     with seasons_tab:
         render_seasons(controller)
+    with settings_tab:
+        render_general_cost_setting(money)
 
 
 def render_crops(controller: AdminController) -> None:
