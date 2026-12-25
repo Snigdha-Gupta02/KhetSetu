@@ -2,7 +2,7 @@ import asyncio
 
 import asyncpg
 import pytest
-from app.core.database import APPLICATION_NAME, DatabaseManager
+from app.core.database import APPLICATION_NAME, build_database
 from app.models import User
 from khetsetu_shared.contracts.common import Role
 from khetsetu_shared.errors import CapacityError, ConflictError, DatabaseError
@@ -22,7 +22,7 @@ async def count_open_connections(url: str) -> int:
         await connection.close()
 
 
-async def insert_user(database: DatabaseManager, username: str) -> None:
+async def insert_user(database, username: str) -> None:
     async with database.session() as session:
         session.add(User(username=username, password_hash="x", role=Role.AGENT))
 
@@ -54,7 +54,7 @@ async def test_unique_violation_becomes_conflict(database, migrated_database):
 
 
 async def test_statement_timeout_becomes_database_error(migrated_database):
-    manager = DatabaseManager(build_settings(migrated_database, db_statement_timeout_ms=100))
+    manager = build_database(build_settings(migrated_database, db_statement_timeout_ms=100))
     with pytest.raises(DatabaseError):
         async with manager.session() as session:
             await session.execute(text("SELECT pg_sleep(2)"))
@@ -63,7 +63,7 @@ async def test_statement_timeout_becomes_database_error(migrated_database):
 
 
 async def test_unreachable_database_becomes_database_error():
-    manager = DatabaseManager(
+    manager = build_database(
         build_settings("postgresql://postgres:x@127.0.0.1:1/none", db_connect_timeout_seconds=1)
     )
     with pytest.raises(DatabaseError):
@@ -73,7 +73,7 @@ async def test_unreachable_database_becomes_database_error():
 
 
 async def test_capacity_error_when_all_slots_are_busy(migrated_database):
-    manager = DatabaseManager(
+    manager = build_database(
         build_settings(
             migrated_database, db_max_concurrent_connections=1, db_capacity_wait_seconds=0.1
         )
@@ -94,7 +94,11 @@ async def test_capacity_error_when_all_slots_are_busy(migrated_database):
 
 
 async def test_no_connections_remain_after_concurrent_load(migrated_database):
-    manager = DatabaseManager(build_settings(migrated_database, db_max_concurrent_connections=3))
+    manager = build_database(
+        build_settings(
+            migrated_database, db_max_concurrent_connections=3, db_capacity_wait_seconds=30
+        )
+    )
 
     async def run_query() -> int:
         async with manager.session() as session:

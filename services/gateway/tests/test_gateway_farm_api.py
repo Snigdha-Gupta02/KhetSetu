@@ -84,6 +84,7 @@ def client(fake, codec):
         expenses=fake,
         crops=fake,
         seasons=fake,
+        chat=fake,
     )
     app = create_app(build_settings(max_page_size=50), container)
     return TestClient(app, raise_server_exceptions=False)

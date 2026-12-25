@@ -3,11 +3,12 @@
 from __future__ import annotations
 
 from khetsetu_shared.contracts.common import Role
+from khetsetu_shared.database import enum_column
 from sqlalchemy import String
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.models.base import Base, LoginGuardMixin, RecordMixin
-from app.models.columns import HASH_LENGTH, enum_column
+from app.models.columns import HASH_LENGTH
 
 USERNAME_LENGTH = 50
 

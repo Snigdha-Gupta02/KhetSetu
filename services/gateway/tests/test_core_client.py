@@ -5,22 +5,22 @@ import httpx
 import pytest
 from app.clients.agent_client import AgentClient
 from app.clients.auth_client import AuthClient
-from app.clients.core_http import CoreHttp
 from app.clients.farmer_client import FarmerClient
 from khetsetu_shared.contracts.auth import StaffLoginRequest
 from khetsetu_shared.contracts.common import Actor, PageRequest, Role
 from khetsetu_shared.errors import AccountLockedError, NotFoundError, UpstreamServiceError
 from khetsetu_shared.headers import ACTOR_ID_HEADER, ACTOR_ROLE_HEADER, INTERNAL_KEY_HEADER
+from khetsetu_shared.service_http import ServiceHttp
 
 ACTOR = Actor(id=uuid4(), role=Role.ADMIN)
 LOGIN = StaffLoginRequest(username="a", password="b")
 
 
-def build_http(handler) -> CoreHttp:
+def build_http(handler) -> ServiceHttp:
     http_client = httpx.AsyncClient(
         base_url="http://core.test", transport=httpx.MockTransport(handler)
     )
-    return CoreHttp(http_client, "internal-key")
+    return ServiceHttp(http_client, "internal-key", "Core service")
 
 
 async def test_sends_internal_key_and_body():

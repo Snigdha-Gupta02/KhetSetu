@@ -5,11 +5,12 @@ from __future__ import annotations
 import datetime as dt
 
 from khetsetu_shared.contracts.common import Season, WaterNeed
+from khetsetu_shared.database import enum_column
 from sqlalchemy import ARRAY, Date, Index, Integer, String, text
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.models.base import Base, RecordMixin
-from app.models.columns import ENUM_LENGTH, enum_column
+from app.models.columns import ENUM_LENGTH
 
 NAME_LENGTH = 100
 IS_ACTIVE = text("voided_at IS NULL")

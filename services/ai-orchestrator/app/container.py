@@ -1,0 +1,69 @@
+"""Builds the services of the AI orchestrator and wires them together."""
+
+from __future__ import annotations
+
+from collections.abc import Callable
+from dataclasses import dataclass
+from datetime import timedelta
+
+import httpx
+from khetsetu_shared.database import DatabaseManager
+from khetsetu_shared.service_http import ServiceHttp
+
+from app.agents.chat_graph import build_chat_graph
+from app.agents.data_entry_agent import DataEntryAgent
+from app.agents.entry_kinds import build_entry_handlers
+from app.agents.supervisor import Supervisor
+from app.core.clock import Clock, now_in_india
+from app.core.config import AiSettings
+from app.llm.client import LlmClient
+from app.llm.gemini_client import GeminiClient
+from app.prompts.library import PromptLibrary
+from app.repositories.ports import UnitOfWork
+from app.repositories.unit_of_work import DatabaseUnitOfWork
+from app.services.chat_service import ChatService
+from app.services.confirmation_service import ConfirmationService
+from app.tools.core_tools import CoreTools
+
+
+@dataclass(frozen=True)
+class ServiceContainer:
+    """Everything the routes need."""
+
+    chat: ChatService
+    confirmation: ConfirmationService
+
+
+def build_container(
+    settings: AiSettings, database: DatabaseManager, http_client: httpx.AsyncClient
+) -> ServiceContainer:
+    """Create the services with their real collaborators."""
+    llm = GeminiClient(
+        settings.gemini_api_key.get_secret_value(),
+        settings.gemini_model,
+        settings.llm_timeout_seconds,
+        settings.llm_retries,
+    )
+    core_http = ServiceHttp(
+        http_client, settings.internal_api_key.get_secret_value(), "Core service"
+    )
+    return build_services(llm, CoreTools(core_http), lambda: DatabaseUnitOfWork(database), settings)
+
+
+def build_services(
+    llm: LlmClient,
+    tools: CoreTools,
+    unit_of_work_factory: Callable[[], UnitOfWork],
+    settings: AiSettings,
+    clock: Clock = now_in_india,
+) -> ServiceContainer:
+    """Wire the agents and services around a model, tools and storage."""
+    prompts = PromptLibrary()
+    handlers = build_entry_handlers(tools)
+    data_entry = DataEntryAgent(llm, handlers, prompts, lambda: clock().date())
+    graph = build_chat_graph(Supervisor(llm, prompts), data_entry)
+    ttl = timedelta(minutes=settings.thread_ttl_minutes)
+    return ServiceContainer(
+        chat=ChatService(unit_of_work_factory, graph, prompts, clock, ttl),
+        confirmation=ConfirmationService(unit_of_work_factory, handlers, prompts, clock, ttl),
+    )
