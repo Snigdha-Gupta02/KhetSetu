@@ -5,8 +5,9 @@ from __future__ import annotations
 from dataclasses import dataclass
 from datetime import timedelta
 
+from khetsetu_shared.database import DatabaseManager
+
 from app.core.config import CoreSettings
-from app.core.database import DatabaseManager
 from app.core.hasher import PasswordHasher
 from app.repositories.unit_of_work import DatabaseUnitOfWork
 from app.services.auth_service import AuthService

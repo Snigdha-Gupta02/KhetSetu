@@ -16,6 +16,8 @@ from app.services.farm_record_loader import FarmRecordLoader
 
 logger = logging.getLogger(__name__)
 
+CYCLE_ENTITY = "crop_cycle"
+
 
 class CycleService:
     """Creates, lists and voids crop cycles."""
@@ -47,6 +49,7 @@ class CycleService:
                 raise ValidationAppError("Cycle area cannot be more than the field area")
             cycle = await unit_of_work.cycles.add_cycle(field_id, data, actor.id)
             created = CycleRead.model_validate(cycle)
+            await unit_of_work.audit.record_creation(actor, CYCLE_ENTITY, created.id)
         logger.info("Crop cycle %s created by %s", created.id, actor.id)
         return created
 

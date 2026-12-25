@@ -7,14 +7,13 @@ from uuid import UUID
 from khetsetu_shared.contracts.common import Actor, Page, PageRequest
 from khetsetu_shared.contracts.farm import VoidRequest
 from khetsetu_shared.contracts.master import CropCreate, CropRead, SeasonCreate, SeasonRead
-
-from app.clients.core_http import CoreHttp
+from khetsetu_shared.service_http import ServiceHttp
 
 
 class CropClient:
     """Maintains the crop list on behalf of an actor."""
 
-    def __init__(self, core_http: CoreHttp) -> None:
+    def __init__(self, core_http: ServiceHttp) -> None:
         """Use the shared transport."""
         self._core_http = core_http
 
@@ -37,7 +36,7 @@ class CropClient:
 class SeasonClient:
     """Maintains the season calendar on behalf of an actor."""
 
-    def __init__(self, core_http: CoreHttp) -> None:
+    def __init__(self, core_http: ServiceHttp) -> None:
         """Use the shared transport."""
         self._core_http = core_http
 

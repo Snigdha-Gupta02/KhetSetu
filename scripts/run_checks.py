@@ -11,6 +11,7 @@ TEST_FOLDERS = [
     ROOT,
     ROOT / "shared",
     ROOT / "services" / "core-service",
+    ROOT / "services" / "ai-orchestrator",
     ROOT / "services" / "gateway",
     ROOT / "frontend",
 ]

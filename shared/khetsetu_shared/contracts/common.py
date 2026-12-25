@@ -20,6 +20,13 @@ class Role(StrEnum):
     FARMER = "FARMER"
 
 
+class Source(StrEnum):
+    """How a record or action entered the system."""
+
+    CHAT = "CHAT"
+    FORM = "FORM"
+
+
 class Language(StrEnum):
     """Languages a farmer can receive messages in."""
 
@@ -119,6 +126,7 @@ class Actor(BaseModel):
 
     id: UUID
     role: Role
+    source: Source = Source.FORM
 
 
 class PageRequest(BaseModel):

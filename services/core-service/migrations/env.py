@@ -5,8 +5,8 @@ import asyncio
 from alembic import context
 from app.core.config import CoreSettings
 from app.core.constants import SCHEMA_NAME
-from app.core.database import to_async_url
 from app.models import Base
+from khetsetu_shared.database import to_async_url
 from sqlalchemy import text
 from sqlalchemy.engine import Connection
 from sqlalchemy.ext.asyncio import create_async_engine

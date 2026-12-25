@@ -18,6 +18,7 @@ from app.api.middleware.timeout import RequestTimeoutMiddleware
 from app.api.routers import (
     agent_router,
     auth_router,
+    chat_router,
     expense_router,
     farmer_router,
     field_router,
@@ -59,10 +60,15 @@ def create_app(
 
     @asynccontextmanager
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:
-        async with httpx.AsyncClient(
-            base_url=settings.core_service_url, timeout=settings.upstream_timeout_seconds
-        ) as http_client:
-            app.state.container = build_container(settings, http_client)
+        async with (
+            httpx.AsyncClient(
+                base_url=settings.core_service_url, timeout=settings.upstream_timeout_seconds
+            ) as core_client,
+            httpx.AsyncClient(
+                base_url=settings.ai_service_url, timeout=settings.ai_timeout_seconds
+            ) as ai_client,
+        ):
+            app.state.container = build_container(settings, core_client, ai_client)
             logger.info("Gateway started")
             yield
 
@@ -78,6 +84,7 @@ def create_app(
         field_router,
         expense_router,
         master_router,
+        chat_router,
     ):
         api.include_router(router.router)
     app.include_router(api)

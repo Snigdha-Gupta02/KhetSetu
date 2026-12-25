@@ -1,27 +1,19 @@
-import os
 from pathlib import Path
 
 import pytest
 from alembic import command
 from alembic.config import Config
 from app.core.config import CoreSettings
-from app.core.database import DatabaseManager, to_async_url
-from khetsetu_shared.env import ENV_FILE
+from app.core.database import build_database
+from khetsetu_shared.testing import read_test_database_url
 from pydantic import SecretStr
-from pydantic_settings import BaseSettings, SettingsConfigDict
 from sqlalchemy import text
 
 TRUNCATE_ALL = (
     "TRUNCATE core.expenses, core.crop_cycles, core.fields, core.crops, "
-    "core.season_calendar, core.farmers, core.users CASCADE"
+    "core.season_calendar, core.farmers, core.users, core.audit_log CASCADE"
 )
 SERVICE_ROOT = Path(__file__).resolve().parent.parent
-
-
-class TestDatabaseSettings(BaseSettings):
-    __test__ = False
-    model_config = SettingsConfigDict(env_file=ENV_FILE, extra="ignore")
-    test_database_url: str = ""
 
 
 def build_settings(database_url: str = "postgresql://unused", **overrides) -> CoreSettings:
@@ -31,7 +23,7 @@ def build_settings(database_url: str = "postgresql://unused", **overrides) -> Co
 
 @pytest.fixture(scope="session")
 def test_database_url() -> str:
-    url = os.environ.get("TEST_DATABASE_URL") or TestDatabaseSettings().test_database_url
+    url = read_test_database_url()
     if not url:
         pytest.skip("TEST_DATABASE_URL is not set")
     return url
@@ -47,16 +39,11 @@ def migrated_database(test_database_url: str) -> str:
 
 @pytest.fixture
 async def database(migrated_database: str):
-    manager = DatabaseManager(build_settings(migrated_database))
+    manager = build_database(build_settings(migrated_database))
     async with manager.session() as session:
         await session.execute(text(TRUNCATE_ALL))
     yield manager
     await manager.dispose()
-
-
-@pytest.fixture
-def async_test_url(migrated_database: str) -> str:
-    return to_async_url(migrated_database)
 
 
 def build_test_container(store):

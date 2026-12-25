@@ -1,4 +1,4 @@
-"""Transport to the core service: headers, timing and error translation."""
+"""Transport to another service: headers, timing and error translation."""
 
 from __future__ import annotations
 
@@ -7,11 +7,17 @@ import time
 from typing import Any
 
 import httpx
+from pydantic import BaseModel
+
 from khetsetu_shared.contracts.common import Actor
 from khetsetu_shared.errors import UpstreamServiceError, error_from_code
-from khetsetu_shared.headers import ACTOR_ID_HEADER, ACTOR_ROLE_HEADER, INTERNAL_KEY_HEADER
+from khetsetu_shared.headers import (
+    ACTOR_ID_HEADER,
+    ACTOR_ROLE_HEADER,
+    ACTOR_SOURCE_HEADER,
+    INTERNAL_KEY_HEADER,
+)
 from khetsetu_shared.request_context import REQUEST_ID_HEADER, get_request_id
-from pydantic import BaseModel
 
 logger = logging.getLogger(__name__)
 
@@ -21,13 +27,16 @@ NO_CONTENT = 204
 MILLISECONDS_PER_SECOND = 1000
 
 
-class CoreHttp:
-    """Sends requests to the core service and turns failures into domain errors."""
+class ServiceHttp:
+    """Sends requests to an internal service and turns failures into domain errors."""
 
-    def __init__(self, http_client: httpx.AsyncClient, internal_api_key: str) -> None:
-        """Use an HTTP client whose base URL is the core service."""
+    def __init__(
+        self, http_client: httpx.AsyncClient, internal_api_key: str, service_name: str
+    ) -> None:
+        """Use an HTTP client whose base URL is the target service."""
         self._http_client = http_client
         self._internal_api_key = internal_api_key
+        self._service_name = service_name
 
     async def send(
         self,
@@ -54,10 +63,17 @@ class CoreHttp:
                 params=params,
             )
         except httpx.HTTPError as error:
-            logger.error("Core service call failed: %s %s", method, path)
-            raise UpstreamServiceError("Core service is unavailable") from error
+            logger.error("%s call failed: %s %s", self._service_name, method, path)
+            raise UpstreamServiceError(f"{self._service_name} is unavailable") from error
         elapsed_ms = (time.perf_counter() - started) * MILLISECONDS_PER_SECOND
-        logger.info("Core %s %s -> %s in %.0f ms", method, path, response.status_code, elapsed_ms)
+        logger.info(
+            "%s %s %s -> %s in %.0f ms",
+            self._service_name,
+            method,
+            path,
+            response.status_code,
+            elapsed_ms,
+        )
         return self._read_body(response)
 
     def _build_headers(self, actor: Actor | None) -> dict[str, str]:
@@ -69,6 +85,7 @@ class CoreHttp:
         if actor is not None:
             headers[ACTOR_ID_HEADER] = str(actor.id)
             headers[ACTOR_ROLE_HEADER] = actor.role.value
+            headers[ACTOR_SOURCE_HEADER] = actor.source.value
         return headers
 
     @staticmethod
@@ -78,12 +95,12 @@ class CoreHttp:
         try:
             body = response.json()
         except ValueError as error:
-            raise UpstreamServiceError("Core service sent an unreadable reply") from error
+            raise UpstreamServiceError("Service sent an unreadable reply") from error
         if response.status_code < HTTP_ERROR_THRESHOLD:
             return body
         try:
             details = body["error"]
             code, message = details["code"], details["message"]
         except (KeyError, TypeError) as error:
-            raise UpstreamServiceError("Core service sent an unexpected error") from error
+            raise UpstreamServiceError("Service sent an unexpected error") from error
         raise error_from_code(code, message)

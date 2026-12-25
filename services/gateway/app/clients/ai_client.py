@@ -1,0 +1,25 @@
+"""Chat calls to the AI orchestrator."""
+
+from __future__ import annotations
+
+from khetsetu_shared.contracts.chat import ChatRequest, ChatResponse, ConfirmRequest
+from khetsetu_shared.contracts.common import Actor
+from khetsetu_shared.service_http import ServiceHttp
+
+
+class AiClient:
+    """Sends chat messages and answers on behalf of an actor."""
+
+    def __init__(self, ai_http: ServiceHttp) -> None:
+        """Use the transport to the orchestrator."""
+        self._ai_http = ai_http
+
+    async def chat(self, actor: Actor, request: ChatRequest) -> ChatResponse:
+        """Send a typed message."""
+        payload = await self._ai_http.send("POST", "/chat", actor=actor, body=request)
+        return ChatResponse.model_validate(payload)
+
+    async def confirm(self, actor: Actor, request: ConfirmRequest) -> ChatResponse:
+        """Send the Yes or No answer."""
+        payload = await self._ai_http.send("POST", "/chat/confirm", actor=actor, body=request)
+        return ChatResponse.model_validate(payload)

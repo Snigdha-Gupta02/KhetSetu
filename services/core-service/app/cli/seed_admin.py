@@ -11,7 +11,7 @@ from pydantic import SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 from app.core.config import CoreSettings
-from app.core.database import DatabaseManager
+from app.core.database import build_database
 from app.core.hasher import PasswordHasher
 from app.repositories.unit_of_work import DatabaseUnitOfWork
 from app.services.admin_seeder import AdminSeeder
@@ -33,7 +33,7 @@ async def run() -> None:
     settings = CoreSettings()
     seed = SeedSettings()
     configure_logging(settings.log_level)
-    database = DatabaseManager(settings)
+    database = build_database(settings)
     try:
         seeder = AdminSeeder(lambda: DatabaseUnitOfWork(database), PasswordHasher())
         created = await seeder.seed_admin(

@@ -23,7 +23,7 @@ from app.api.routers import (
 )
 from app.container import ServiceContainer, build_container
 from app.core.config import CoreSettings
-from app.core.database import DatabaseManager
+from app.core.database import build_database
 
 logger = logging.getLogger(__name__)
 
@@ -45,7 +45,7 @@ def create_app(
 
     @asynccontextmanager
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:
-        database = DatabaseManager(settings)
+        database = build_database(settings)
         app.state.container = build_container(settings, database)
         logger.info("Core service started")
         yield

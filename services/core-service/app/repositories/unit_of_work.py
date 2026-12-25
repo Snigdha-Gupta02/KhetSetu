@@ -6,10 +6,12 @@ from contextlib import AsyncExitStack
 from types import TracebackType
 from typing import Protocol
 
-from app.core.database import DatabaseManager
+from khetsetu_shared.database import DatabaseManager
+
+from app.repositories.audit_repository import AuditRepository
 from app.repositories.cycle_repository import CycleRepository
 from app.repositories.expense_repository import ExpenseRepository
-from app.repositories.farm_ports import CycleStore, ExpenseStore, FieldStore
+from app.repositories.farm_ports import AuditStore, CycleStore, ExpenseStore, FieldStore
 from app.repositories.farmer_repository import FarmerRepository
 from app.repositories.field_repository import FieldRepository
 from app.repositories.master_ports import CropStore, SeasonStore
@@ -28,6 +30,7 @@ class UnitOfWork(Protocol):
     expenses: ExpenseStore
     crops: CropStore
     seasons: SeasonStore
+    audit: AuditStore
 
     async def __aenter__(self) -> UnitOfWork:
         """Begin the transaction."""
@@ -53,6 +56,7 @@ class DatabaseUnitOfWork:
     expenses: ExpenseRepository
     crops: CropRepository
     seasons: SeasonRepository
+    audit: AuditRepository
 
     def __init__(self, database: DatabaseManager) -> None:
         """Remember the manager that opens sessions."""
@@ -69,6 +73,7 @@ class DatabaseUnitOfWork:
         self.expenses = ExpenseRepository(session)
         self.crops = CropRepository(session)
         self.seasons = SeasonRepository(session)
+        self.audit = AuditRepository(session)
         return self
 
     async def __aexit__(
