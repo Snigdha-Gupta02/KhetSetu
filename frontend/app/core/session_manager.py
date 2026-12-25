@@ -10,6 +10,7 @@ from khetsetu_shared.contracts.common import Role
 
 TOKEN_KEY = "access_token"  # noqa: S105
 ROLE_KEY = "role"
+CHAT_PREFIX = "chat_"
 
 
 class SessionManager:
@@ -41,3 +42,5 @@ class SessionManager:
         """Forget the login."""
         self._storage.pop(TOKEN_KEY, None)
         self._storage.pop(ROLE_KEY, None)
+        for key in [key for key in self._storage if key.startswith(CHAT_PREFIX)]:
+            del self._storage[key]
