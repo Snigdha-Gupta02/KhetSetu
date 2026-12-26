@@ -2,8 +2,11 @@
 
 from __future__ import annotations
 
+from uuid import UUID
+
 from khetsetu_shared.contracts.chat import ChatRequest, ChatResponse, ConfirmRequest
 from khetsetu_shared.contracts.common import Actor
+from khetsetu_shared.contracts.scheme import SchemeRules
 from khetsetu_shared.service_http import ServiceHttp
 
 
@@ -23,3 +26,10 @@ class AiClient:
         """Send the Yes or No answer."""
         payload = await self._ai_http.send("POST", "/chat/confirm", actor=actor, body=request)
         return ChatResponse.model_validate(payload)
+
+    async def propose_rules(self, actor: Actor, scheme_id: UUID) -> SchemeRules:
+        """Ask the model to propose eligibility rules for a scheme."""
+        payload = await self._ai_http.send(
+            "POST", f"/schemes/{scheme_id}/propose-rules", actor=actor
+        )
+        return SchemeRules.model_validate(payload)

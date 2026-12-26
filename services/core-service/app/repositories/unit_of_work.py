@@ -24,7 +24,11 @@ from app.repositories.field_repository import FieldRepository
 from app.repositories.income_repository import IncomeRepository
 from app.repositories.master_ports import CropStore, SeasonStore
 from app.repositories.master_repositories import CropRepository, SeasonRepository
+from app.repositories.match_repository import MatchRepository
+from app.repositories.notification_repository import NotificationRepository
 from app.repositories.ports import FarmerStore, UserStore
+from app.repositories.scheme_ports import MatchStore, NotificationStore, SchemeStore
+from app.repositories.scheme_repository import SchemeRepository
 from app.repositories.setting_repository import SettingRepository
 from app.repositories.user_repository import UserRepository
 
@@ -42,6 +46,9 @@ class UnitOfWork(Protocol):
     audit: AuditStore
     incomes: IncomeStore
     settings: SettingStore
+    notifications: NotificationStore
+    schemes: SchemeStore
+    matches: MatchStore
 
     async def __aenter__(self) -> UnitOfWork:
         """Begin the transaction."""
@@ -70,6 +77,9 @@ class DatabaseUnitOfWork:
     audit: AuditRepository
     incomes: IncomeRepository
     settings: SettingRepository
+    notifications: NotificationRepository
+    schemes: SchemeRepository
+    matches: MatchRepository
 
     def __init__(self, database: DatabaseManager) -> None:
         """Remember the manager that opens sessions."""
@@ -89,6 +99,9 @@ class DatabaseUnitOfWork:
         self.audit = AuditRepository(session)
         self.incomes = IncomeRepository(session)
         self.settings = SettingRepository(session)
+        self.notifications = NotificationRepository(session)
+        self.schemes = SchemeRepository(session)
+        self.matches = MatchRepository(session)
         return self
 
     async def __aexit__(

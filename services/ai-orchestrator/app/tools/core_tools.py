@@ -17,6 +17,7 @@ from khetsetu_shared.contracts.farm import (
 from khetsetu_shared.contracts.master import CropRead
 from khetsetu_shared.contracts.people import FarmerRead
 from khetsetu_shared.contracts.report import BalanceReport
+from khetsetu_shared.contracts.scheme import SchemeRead
 from khetsetu_shared.service_http import ServiceHttp
 from pydantic import BaseModel
 
@@ -64,6 +65,11 @@ class CoreTools:
         path = f"/farmers/{farmer_id}/balance-sheet"
         payload = await self._http.send("GET", path, actor=_as_chat(actor), params=params)
         return BalanceReport.model_validate(payload)
+
+    async def get_scheme(self, actor: Actor, scheme_id: UUID) -> SchemeRead:
+        """Fetch a scheme with the text it was read from."""
+        payload = await self._http.send("GET", f"/schemes/{scheme_id}", actor=actor)
+        return SchemeRead.model_validate(payload)
 
     async def create_expense(
         self, actor: Actor, farmer_id: UUID, data: ExpenseCreate

@@ -21,7 +21,7 @@ Needs Python 3.11+ and a PostgreSQL server.
 ```
 python -m venv .venv
 .venv\Scripts\activate
-pip install fastapi "uvicorn[standard]" "sqlalchemy[asyncio]" asyncpg alembic pydantic pydantic-settings httpx streamlit langgraph langchain-google-genai pytest pytest-asyncio ruff
+pip install fastapi "uvicorn[standard]" "sqlalchemy[asyncio]" asyncpg alembic pydantic pydantic-settings httpx streamlit pypdf langgraph langchain-google-genai pytest pytest-asyncio ruff
 pip install -e shared
 copy .env.example .env
 ```
