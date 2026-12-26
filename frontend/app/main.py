@@ -12,11 +12,14 @@ from app.clients.api_client import ApiClient
 from app.clients.chat_api import ChatApi
 from app.clients.farm_api import FarmApi
 from app.clients.money_api import MoneyApi
+from app.clients.scheme_api import NotificationApi, SchemeApi
 from app.controllers.admin_controller import AdminController
 from app.controllers.agent_controller import AgentController
 from app.controllers.chat_controller import ChatController
+from app.controllers.inbox_controller import InboxController
 from app.controllers.login_controller import LoginController
 from app.controllers.money_controller import MoneyController
+from app.controllers.scheme_controller import SchemeController
 from app.core.chat_session import ChatSession
 from app.core.config import FrontendSettings
 from app.core.session_manager import SessionManager
@@ -26,8 +29,10 @@ from app.views.chat_view import render_chat_view
 from app.views.entry_forms_view import render_forms_view
 from app.views.farmer_records_view import render_records_view
 from app.views.home_view import render_home_view
+from app.views.inbox_view import render_inbox_view
 from app.views.login_view import render_login_view
 from app.views.my_money_view import render_my_money_view
+from app.views.schemes_view import render_schemes_view
 
 HOME = "Home"
 
@@ -45,12 +50,16 @@ def build_api_client() -> ApiClient:
 def build_pages(role: Role | None, session: SessionManager) -> dict[str, Callable[[], None]]:
     """Return the screens a role may open, by menu label."""
     farm_api = FarmApi(build_api_client())
-    money = MoneyController(MoneyApi(build_api_client()), session)
+    api_client = build_api_client()
+    money = MoneyController(MoneyApi(api_client), session)
+    schemes = SchemeController(SchemeApi(api_client), session)
+    inbox = InboxController(NotificationApi(api_client), session)
     pages: dict[str, Callable[[], None]] = {HOME: lambda: render_home_view(session)}
     if role == Role.ADMIN:
         admin = AdminController(farm_api, session)
         pages["Field agents"] = lambda: render_agents_view(admin)
         pages["Master data"] = lambda: render_master_view(admin, money)
+        pages["Schemes"] = lambda: render_schemes_view(schemes, Role.ADMIN, None)
     elif role == Role.AGENT:
         agent = AgentController(farm_api, session)
         chat_session = ChatSession(st.session_state)
@@ -59,8 +68,11 @@ def build_pages(role: Role | None, session: SessionManager) -> dict[str, Callabl
         pages["My farmers"] = lambda: render_records_view(agent, money)
         pages["Forms"] = lambda: render_forms_view(agent, money)
         pages["Balance sheet"] = lambda: render_balance_sheet_view(agent, money)
+        pages["Schemes"] = lambda: render_schemes_view(schemes, Role.AGENT, agent)
+        pages["Inbox"] = lambda: render_inbox_view(inbox)
     elif role == Role.FARMER:
         pages["My money"] = lambda: render_my_money_view(money)
+        pages["Inbox"] = lambda: render_inbox_view(inbox)
     return pages
 
 
