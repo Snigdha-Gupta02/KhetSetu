@@ -9,6 +9,7 @@ from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.farm_models import CropCycle, FarmField
+from app.models.master_models import Crop
 from app.repositories.paging import fetch_page
 from app.repositories.void_queries import VoidQueries
 
@@ -63,6 +64,24 @@ class CycleRepository:
             )
         )
         return list((await self._session.scalars(statement)).all())
+
+    async def crop_names_for_farmers(self, farmer_ids: list[UUID]) -> dict[UUID, set[str]]:
+        """Return the names of the crops on each farmer's active crop cycles."""
+        statement = (
+            select(FarmField.farmer_id, Crop.name)
+            .select_from(CropCycle)
+            .join(FarmField, CropCycle.field_id == FarmField.id)
+            .join(Crop, CropCycle.crop_id == Crop.id)
+            .where(
+                FarmField.farmer_id.in_(farmer_ids),
+                FarmField.voided_at.is_(None),
+                CropCycle.voided_at.is_(None),
+            )
+        )
+        names: dict[UUID, set[str]] = {}
+        for farmer_id, name in (await self._session.execute(statement)).all():
+            names.setdefault(farmer_id, set()).add(name)
+        return names
 
     async def void(self, cycle_id: UUID, reason: str) -> None:
         """Void the crop cycle."""

@@ -12,7 +12,8 @@ from sqlalchemy import text
 TRUNCATE_ALL = (
     "TRUNCATE core.expenses, core.crop_cycles, core.fields, core.crops, "
     "core.season_calendar, core.farmers, core.users, core.audit_log, core.incomes, "
-    "core.app_settings CASCADE"
+    "core.app_settings, core.notifications, core.scheme_matches, core.scheme_rules, "
+    "core.schemes CASCADE"
 )
 SERVICE_ROOT = Path(__file__).resolve().parent.parent
 
@@ -74,6 +75,9 @@ def build_test_container(store):
         incomes=unused,
         reports=unused,
         settings=unused,
+        notifications=unused,
+        schemes=unused,
+        matching=unused,
     )
 
 

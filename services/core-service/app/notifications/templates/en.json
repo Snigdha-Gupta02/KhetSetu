@@ -1,0 +1,12 @@
+{
+  "scheme_match_title": "You may qualify: {name}",
+  "scheme_match_body": "Hello {farmer}, you qualify for {name}. Benefit: {benefit}. Documents needed: {documents}. Last date: {deadline}. Apply here: {link}",
+  "agent_task_title": "Details needed for {farmer}",
+  "agent_task_body": "To check {farmer} for the scheme {name}, please collect: {missing}.",
+  "no_documents": "none listed",
+  "no_deadline": "no last date",
+  "no_link": "ask your field agent",
+  "no_benefit": "see the scheme details",
+  "annual_income": "annual income",
+  "crops": "crops grown"
+}

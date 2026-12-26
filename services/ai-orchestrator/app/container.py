@@ -14,6 +14,7 @@ from app.agents.balance_sheet_agent import BalanceSheetAgent
 from app.agents.chat_graph import build_chat_graph
 from app.agents.data_entry_agent import DataEntryAgent
 from app.agents.entry_kinds import build_entry_handlers
+from app.agents.scheme_rules_agent import SchemeRulesAgent
 from app.agents.supervisor import Supervisor
 from app.core.clock import Clock, now_in_india
 from app.core.config import AiSettings
@@ -33,6 +34,7 @@ class ServiceContainer:
 
     chat: ChatService
     confirmation: ConfirmationService
+    scheme_rules: SchemeRulesAgent
 
 
 def build_container(
@@ -68,4 +70,5 @@ def build_services(
     return ServiceContainer(
         chat=ChatService(unit_of_work_factory, graph, prompts, clock, ttl),
         confirmation=ConfirmationService(unit_of_work_factory, handlers, prompts, clock, ttl),
+        scheme_rules=SchemeRulesAgent(llm, tools, prompts),
     )
