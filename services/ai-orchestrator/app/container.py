@@ -21,11 +21,13 @@ from app.core.clock import Clock, now_in_india
 from app.core.config import AiSettings
 from app.llm.client import LlmClient
 from app.llm.gemini_client import GeminiClient
+from app.llm.voice import GeminiVoice, Voice
 from app.prompts.library import PromptLibrary
 from app.repositories.ports import UnitOfWork
 from app.repositories.unit_of_work import DatabaseUnitOfWork
 from app.services.chat_service import ChatService
 from app.services.confirmation_service import ConfirmationService
+from app.services.voice_service import VoiceChatService
 from app.tools.core_tools import CoreTools
 
 
@@ -36,6 +38,7 @@ class ServiceContainer:
     chat: ChatService
     confirmation: ConfirmationService
     scheme_rules: SchemeRulesAgent
+    voice: VoiceChatService
 
 
 def build_container(
@@ -51,7 +54,13 @@ def build_container(
     core_http = ServiceHttp(
         http_client, settings.internal_api_key.get_secret_value(), "Core service"
     )
-    adapters = Adapters(llm, CoreTools(core_http), lambda: DatabaseUnitOfWork(database))
+    voice = GeminiVoice(
+        settings.gemini_api_key.get_secret_value(),
+        settings.gemini_model,
+        settings.gemini_tts_model,
+        settings.llm_timeout_seconds,
+    )
+    adapters = Adapters(llm, CoreTools(core_http), lambda: DatabaseUnitOfWork(database), voice)
     return build_services(adapters, settings)
 
 
@@ -62,6 +71,7 @@ class Adapters:
     llm: LlmClient
     tools: CoreTools
     unit_of_work_factory: Callable[[], UnitOfWork]
+    voice: Voice
 
 
 def build_services(
@@ -77,8 +87,10 @@ def build_services(
     chatbot = ChatbotAgent(llm, tools, prompts, lambda: clock().date())
     graph = build_chat_graph(Supervisor(llm, prompts), data_entry, balance_sheet, chatbot)
     ttl = timedelta(minutes=settings.thread_ttl_minutes)
+    chat = ChatService(unit_of_work_factory, graph, prompts, clock, ttl)
     return ServiceContainer(
-        chat=ChatService(unit_of_work_factory, graph, prompts, clock, ttl),
+        chat=chat,
         confirmation=ConfirmationService(unit_of_work_factory, handlers, prompts, clock, ttl),
         scheme_rules=SchemeRulesAgent(llm, tools, prompts),
+        voice=VoiceChatService(chat, adapters.voice, adapters.voice),
     )

@@ -10,6 +10,8 @@ from khetsetu_shared.contracts.farm import FieldRead
 from khetsetu_shared.contracts.master import CropRead
 from khetsetu_shared.contracts.people import FarmerRead
 from khetsetu_shared.contracts.report import BalanceReport, ReportLine
+from khetsetu_shared.contracts.voice import AudioClip
+from khetsetu_shared.errors import AssistantUnavailableError
 from khetsetu_shared.testing import FARMER_BODY
 
 AGENT = Actor(id=uuid4(), role=Role.AGENT)
@@ -234,3 +236,21 @@ def balance_report(*lines: ReportLine, season=None, year=None) -> BalanceReport:
         best_crop=ordered[0] if ordered else None,
         worst_crop=ordered[-1] if ordered else None,
     )
+
+
+class FakeVoice:
+    def __init__(self, heard: str = "", speaking_fails: bool = False) -> None:
+        self.heard = heard
+        self.speaking_fails = speaking_fails
+        self.listened = 0
+        self.spoken: list[str] = []
+
+    async def transcribe(self, clip):
+        self.listened += 1
+        return self.heard
+
+    async def speak(self, text):
+        if self.speaking_fails:
+            raise AssistantUnavailableError("no voice")
+        self.spoken.append(text)
+        return AudioClip.from_bytes(b"RIFFspeech", "audio/wav")

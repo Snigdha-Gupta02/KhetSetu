@@ -9,6 +9,7 @@ from khetsetu_shared.contracts.chat import (
     ChatResponse,
     ConfirmRequest,
 )
+from khetsetu_shared.contracts.voice import VoiceRequest, VoiceResponse
 
 from app.api.dependencies import ActorDep, ContainerDep
 
@@ -21,6 +22,14 @@ async def send_message(
 ) -> ChatResponse:
     """Send a typed message to the assistant."""
     return await container.chat.chat(actor, request)
+
+
+@router.post("/voice", response_model=VoiceResponse, summary="Send a spoken message")
+async def send_voice(
+    request: VoiceRequest, actor: ActorDep, container: ContainerDep
+) -> VoiceResponse:
+    """Send a recording of a spoken message; the reply comes back as text and speech."""
+    return await container.chat.voice(actor, request)
 
 
 @router.post("/confirm", response_model=ChatResponse, summary="Answer Yes or No to a summary")
