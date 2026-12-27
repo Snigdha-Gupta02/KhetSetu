@@ -45,7 +45,7 @@ def flow_factory():
 
 
 SERVICE_ROOT = Path(__file__).resolve().parent.parent
-TRUNCATE_ALL = "TRUNCATE ai.agent_logs, ai.chat_threads"
+TRUNCATE_ALL = "TRUNCATE ai.agent_logs, ai.chat_threads, ai.chat_messages"
 
 
 @pytest.fixture(scope="session")

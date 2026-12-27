@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import datetime as dt
 from uuid import UUID
 
 from khetsetu_shared.contracts.common import Season
@@ -50,6 +51,11 @@ class CropRepository:
         statement = select(Crop).where(Crop.name == name, Crop.voided_at.is_(None))
         return await self._session.scalar(statement)
 
+    async def all_active(self) -> list[Crop]:
+        """Return every active crop."""
+        statement = select(Crop).where(Crop.voided_at.is_(None)).order_by(Crop.name)
+        return list((await self._session.scalars(statement)).all())
+
     async def list_crops(self, limit: int, offset: int) -> tuple[list[Crop], int]:
         """Return one page of active crops and the total."""
         return await fetch_page(self._session, Crop, [], limit, offset)
@@ -90,6 +96,15 @@ class SeasonRepository:
             SeasonCalendar.voided_at.is_(None),
         )
         return await self._session.scalar(statement)
+
+    async def starting_between(self, after: dt.date, until: dt.date) -> list[SeasonCalendar]:
+        """Return active seasons that start after one date and on or before another."""
+        statement = select(SeasonCalendar).where(
+            SeasonCalendar.start_date > after,
+            SeasonCalendar.start_date <= until,
+            SeasonCalendar.voided_at.is_(None),
+        )
+        return list((await self._session.scalars(statement)).all())
 
     async def list_seasons(self, limit: int, offset: int) -> tuple[list[SeasonCalendar], int]:
         """Return one page of active seasons and the total."""

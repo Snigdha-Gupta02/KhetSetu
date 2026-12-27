@@ -31,6 +31,7 @@ class ChatState(BaseModel):
     language: Language
     transcript: list[str]
     is_continuing: bool = False
+    history: list[str] = Field(default_factory=list)
     intent: Intent | None = None
     agent: AgentName | None = None
     entry: EntryDraft | None = None

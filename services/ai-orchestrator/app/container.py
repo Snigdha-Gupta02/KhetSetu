@@ -12,6 +12,7 @@ from khetsetu_shared.service_http import ServiceHttp
 
 from app.agents.balance_sheet_agent import BalanceSheetAgent
 from app.agents.chat_graph import build_chat_graph
+from app.agents.chatbot_agent import ChatbotAgent
 from app.agents.data_entry_agent import DataEntryAgent
 from app.agents.entry_kinds import build_entry_handlers
 from app.agents.scheme_rules_agent import SchemeRulesAgent
@@ -65,7 +66,8 @@ def build_services(
     handlers = build_entry_handlers(tools)
     data_entry = DataEntryAgent(llm, handlers, prompts, lambda: clock().date())
     balance_sheet = BalanceSheetAgent(llm, tools, prompts)
-    graph = build_chat_graph(Supervisor(llm, prompts), data_entry, balance_sheet)
+    chatbot = ChatbotAgent(llm, tools, prompts, lambda: clock().date())
+    graph = build_chat_graph(Supervisor(llm, prompts), data_entry, balance_sheet, chatbot)
     ttl = timedelta(minutes=settings.thread_ttl_minutes)
     return ServiceContainer(
         chat=ChatService(unit_of_work_factory, graph, prompts, clock, ttl),

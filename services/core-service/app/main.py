@@ -13,6 +13,7 @@ from khetsetu_shared.middleware import RequestIdMiddleware
 
 from app.api.dependencies import require_internal_key
 from app.api.routers import (
+    advice_router,
     agent_router,
     auth_router,
     cycle_router,
@@ -72,6 +73,7 @@ def create_app(
         report_router,
         notification_router,
         scheme_router,
+        advice_router,
     ):
         internal.include_router(router.router)
     app.include_router(internal)

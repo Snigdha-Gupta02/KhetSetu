@@ -78,6 +78,9 @@ def build_test_container(store):
         notifications=unused,
         schemes=unused,
         matching=unused,
+        farm_context=unused,
+        questions=unused,
+        daily=unused,
     )
 
 

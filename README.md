@@ -45,6 +45,15 @@ cd frontend
 python -m streamlit run app/main.py
 ```
 
+## Daily jobs
+
+```
+cd services/core-service
+python -m app.cli.run_daily
+```
+
+Sends season reminders (30 days and 7 days before a season, set by `REMINDER_DAYS_BEFORE` and `SECOND_REMINDER_DAYS_BEFORE`) and checks farmers against live schemes. Run it once a day from Windows Task Scheduler or cron. Running it again sends nothing twice.
+
 ## Checks
 
 ```

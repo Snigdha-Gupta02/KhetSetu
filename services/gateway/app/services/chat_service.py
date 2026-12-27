@@ -2,7 +2,12 @@
 
 from __future__ import annotations
 
-from khetsetu_shared.contracts.chat import ChatRequest, ChatResponse, ConfirmRequest
+from khetsetu_shared.contracts.chat import (
+    ChatMessageRead,
+    ChatRequest,
+    ChatResponse,
+    ConfirmRequest,
+)
 from khetsetu_shared.contracts.common import Actor
 
 from app.clients.ai_client import AiClient
@@ -25,3 +30,7 @@ class ChatService:
     async def confirm(self, actor: Actor, request: ConfirmRequest) -> ChatResponse:
         """Send Yes or No; this never calls the model."""
         return await self._ai_client.confirm(actor, request)
+
+    async def history(self, actor: Actor) -> list[ChatMessageRead]:
+        """Return the person's earlier chatbot messages; this never calls the model."""
+        return await self._ai_client.history(actor)

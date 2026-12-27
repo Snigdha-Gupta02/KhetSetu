@@ -18,3 +18,5 @@ class CoreSettings(DatabaseSettings):
     max_failed_logins: int = 5
     lockout_minutes: int = 15
     max_page_size: int = 100
+    reminder_days_before: int = 30
+    second_reminder_days_before: int = 7

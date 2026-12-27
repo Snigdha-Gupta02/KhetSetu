@@ -4,7 +4,12 @@ from __future__ import annotations
 
 from uuid import UUID
 
-from khetsetu_shared.contracts.chat import ChatRequest, ChatResponse, ConfirmRequest
+from khetsetu_shared.contracts.chat import (
+    ChatMessageRead,
+    ChatRequest,
+    ChatResponse,
+    ConfirmRequest,
+)
 from khetsetu_shared.contracts.common import Actor
 from khetsetu_shared.contracts.scheme import SchemeRules
 from khetsetu_shared.service_http import ServiceHttp
@@ -33,3 +38,8 @@ class AiClient:
             "POST", f"/schemes/{scheme_id}/propose-rules", actor=actor
         )
         return SchemeRules.model_validate(payload)
+
+    async def history(self, actor: Actor) -> list[ChatMessageRead]:
+        """Fetch the person's earlier chatbot messages."""
+        payload = await self._ai_http.send("GET", "/chat/history", actor=actor)
+        return [ChatMessageRead.model_validate(item) for item in payload]

@@ -47,5 +47,24 @@
   "outcome_profit": "profit ₹{amount}",
   "outcome_loss": "loss ₹{amount}",
   "outcome_even": "no profit or loss",
-  "period": " in {when}"
+  "period": " in {when}",
+  "off_topic": "Sorry, I can only help with farming questions.",
+  "confirm_with_agent": "This is general guidance and may not suit your field. Please confirm with your field agent before acting. You can use the Ask my field agent button.",
+  "chatbot_failed": "Sorry, I could not answer that. Please ask again in other words.",
+  "safety_words": [
+    "pesticide",
+    "insecticide",
+    "fungicide",
+    "herbicide",
+    "spray",
+    "dose",
+    "dosage",
+    "disease",
+    "pest",
+    "poison",
+    "medicine",
+    "insects",
+    "virus",
+    "infection"
+  ]
 }

@@ -6,6 +6,7 @@ import uuid
 from datetime import datetime
 from typing import Any
 
+from khetsetu_shared.contracts.chat import MessageRole
 from khetsetu_shared.contracts.common import Language, Source
 from khetsetu_shared.database import enum_column
 from sqlalchemy import DateTime, String, Text, func
@@ -58,6 +59,22 @@ class AgentLogRow(Base):
     result: Mapped[str] = mapped_column(String(RESULT_LENGTH), nullable=False)
     source: Mapped[Source] = mapped_column(enum_column(Source, ENUM_LENGTH), nullable=False)
     request_id: Mapped[str] = mapped_column(String(64), nullable=False)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), nullable=False
+    )
+
+
+class MessageRow(Base):
+    """One message of a person's conversation history (ADV-7)."""
+
+    __tablename__ = "chat_messages"
+
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    actor_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), index=True, nullable=False)
+    thread_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), nullable=False)
+    role: Mapped[MessageRole] = mapped_column(enum_column(MessageRole, ENUM_LENGTH), nullable=False)
+    agent: Mapped[str | None] = mapped_column(String(AGENT_LENGTH), nullable=True)
+    text: Mapped[str] = mapped_column(Text, nullable=False)
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), nullable=False
     )
