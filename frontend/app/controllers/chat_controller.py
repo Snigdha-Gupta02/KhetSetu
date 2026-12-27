@@ -17,6 +17,10 @@ from app.core.session_manager import SessionManager
 
 NOT_FOUND_CODE = "NOT_FOUND"
 RECORDING_TYPE = "audio/wav"
+SPEECH_UNAVAILABLE = (
+    "A spoken reply is not available right now, so the answer is shown as text.  |  "
+    "अभी आवाज़ में जवाब उपलब्ध नहीं है, इसलिए जवाब लिखकर दिखाया गया है।"
+)
 RECORDING_REFUSED = "That recording is too long. Please keep it under about 20 seconds."
 
 
@@ -58,6 +62,8 @@ class ChatController:
             response = self._chat_api.voice(token, request)
             self._chat_session.add_user_message(response.transcript)
             self._chat_session.set_speech(response.speech)
+            if response.speech is None:
+                self._chat_session.set_notice(SPEECH_UNAVAILABLE)
             return response.reply
 
         return self._run(send)

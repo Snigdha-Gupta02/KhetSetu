@@ -4,7 +4,7 @@ import httpx
 import pytest
 from app.clients.api_client import ApiClient
 from app.clients.chat_api import ChatApi
-from app.controllers.chat_controller import ChatController
+from app.controllers.chat_controller import SPEECH_UNAVAILABLE, ChatController
 from app.controllers.outcome import INVALID_INPUT_MESSAGE
 from app.core.chat_session import ASSISTANT, USER, ChatSession
 from app.core.session_manager import SessionManager
@@ -115,22 +115,26 @@ VOICE_REPLY = {
 }
 
 
-def test_a_recording_shows_what_was_heard_and_the_reply_and_keeps_the_speech_to_play():
+def test_a_recording_shows_what_was_heard_and_answers_by_audio():
     controller, chat, _, _ = build(lambda _: httpx.Response(200, json=VOICE_REPLY))
     assert controller.send_voice(b"RIFFwave", Language.EN) is None
     assert chat.history() == [
         (USER, "When should I sow wheat?"),
         (ASSISTANT, "Sow wheat in November."),
     ]
-    assert chat.take_speech().to_bytes() == b"RIFFspeech"
-    assert chat.take_speech() is None
+    assert chat.spoken_reply(0) is None
+    assert chat.spoken_reply(1).to_bytes() == b"RIFFspeech"
+    assert chat.take_fresh_index() == 1
+    assert chat.take_fresh_index() is None
 
 
-def test_a_reply_without_speech_leaves_nothing_to_play():
+def test_a_reply_without_speech_stays_text():
     body = {**VOICE_REPLY, "speech": None}
     controller, chat, _, _ = build(lambda _: httpx.Response(200, json=body))
     controller.send_voice(b"RIFFwave", Language.EN)
-    assert chat.take_speech() is None
+    assert chat.spoken_reply(1) is None and chat.take_fresh_index() is None
+    assert chat.take_notice() == SPEECH_UNAVAILABLE
+    assert chat.take_notice() is None
 
 
 def test_a_recording_is_sent_as_wav_text_to_the_voice_route():
@@ -166,3 +170,12 @@ def test_the_recorder_gets_a_new_key_after_each_recording():
     first = chat.recorder_key()
     chat.reset_recorder()
     assert chat.recorder_key() != first
+
+
+def test_clearing_the_chat_starts_a_new_conversation():
+    controller, chat, _, _ = build(lambda _: httpx.Response(200, json=VOICE_REPLY))
+    controller.send_voice(b"RIFFwave", Language.EN)
+    chat.clear()
+    assert chat.history() == [] and chat.thread_id() is None
+    assert chat.spoken_reply(1) is None and chat.is_history_loaded()
+    assert not chat.is_waiting_for_answer()

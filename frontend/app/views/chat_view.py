@@ -3,34 +3,29 @@
 from __future__ import annotations
 
 import streamlit as st
-from khetsetu_shared.contracts.chat import MAX_MESSAGE_LENGTH
 from khetsetu_shared.contracts.common import Language
 
 from app.controllers.chat_controller import ChatController
 from app.core.chat_session import ChatSession
-from app.views.voice_input import play_spoken_reply, render_voice_input
+from app.views.history_view import render_history
+from app.views.message_box import render_message_box
 
 LANGUAGE_NAMES = {Language.EN: "English", Language.HI: "हिन्दी"}
-PLACEHOLDER = "For example: Ramesh, North Field, 50 kg urea, 1350, today"
+PLACEHOLDER = (
+    "Type or tap the mic, for example: Ramesh, North Field, 50 kg urea, 1350, today  |  "
+    "लिखें या माइक दबाएँ, जैसे: रमेश, उत्तर खेत, 50 किलो यूरिया, 1350, आज"
+)
 
 
 def render_chat_view(controller: ChatController, chat_session: ChatSession) -> None:
     """Show the conversation, the Yes and No buttons, and the message box."""
     st.header("Chat")
     language = st.selectbox("Language", list(LANGUAGE_NAMES), format_func=LANGUAGE_NAMES.get)
-    for speaker, text in chat_session.history():
-        st.chat_message(speaker).write(text)
-    play_spoken_reply(chat_session)
-    error = None
+    render_history(chat_session)
     if chat_session.is_waiting_for_answer():
         error = render_answer_buttons(controller)
-    elif message := st.chat_input(PLACEHOLDER, max_chars=MAX_MESSAGE_LENGTH):
-        with st.spinner("Thinking"):
-            error = controller.send_message(message, language)
-        if error is None:
-            st.rerun()
-    if error is None and not chat_session.is_waiting_for_answer():
-        error = render_voice_input(controller, chat_session, language)
+    else:
+        error = render_message_box(controller, PLACEHOLDER, language)
     if error:
         st.error(error)
 
