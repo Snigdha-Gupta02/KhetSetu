@@ -8,7 +8,7 @@ from typing import Any
 
 import httpx
 from google.genai.errors import APIError
-from khetsetu_shared.errors import LlmError
+from khetsetu_shared.errors import AssistantUnavailableError
 from langchain_core.exceptions import OutputParserException
 from langchain_google_genai import ChatGoogleGenerativeAI
 from pydantic import ValidationError
@@ -16,6 +16,9 @@ from pydantic import ValidationError
 from app.llm.client import InvalidOutputError, SchemaT
 
 logger = logging.getLogger(__name__)
+
+NOT_CONFIGURED_MESSAGE = "The assistant is not set up yet. Please contact your administrator."
+BUSY_MESSAGE = "The assistant is busy right now. Please try again in a moment."
 
 TRANSIENT_ERRORS = (TimeoutError, httpx.HTTPError, APIError)
 INVALID_OUTPUT_ERRORS = (OutputParserException, ValidationError)
@@ -39,7 +42,7 @@ class GeminiClient:
 
         Raises:
             InvalidOutputError: If the answer does not fit the schema.
-            LlmError: If Gemini fails after the retry, or is not configured.
+            AssistantUnavailableError: If Gemini fails after the retry, or is not configured.
 
         """
         runnable = self._provider().with_structured_output(schema)
@@ -50,8 +53,8 @@ class GeminiClient:
             except TRANSIENT_ERRORS as error:
                 logger.warning("Gemini call failed (attempt %s)", attempt + 1)
                 if attempt == self._retries:
-                    raise LlmError("The model is unavailable") from error
-        raise LlmError("The model is unavailable")
+                    raise AssistantUnavailableError(BUSY_MESSAGE) from error
+        raise AssistantUnavailableError(BUSY_MESSAGE)
 
     async def _ask(
         self, runnable: Any, messages: list[tuple[str, str]], schema: type[SchemaT]
@@ -66,7 +69,7 @@ class GeminiClient:
 
     def _provider(self) -> ChatGoogleGenerativeAI:
         if not self._api_key or not self._model_name:
-            raise LlmError("The model is not configured")
+            raise AssistantUnavailableError(NOT_CONFIGURED_MESSAGE)
         if self._model is None:
             self._model = ChatGoogleGenerativeAI(
                 model=self._model_name,
