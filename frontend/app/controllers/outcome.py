@@ -11,6 +11,7 @@ from app.clients.api_client import ApiError
 
 CONFIRMATION_CODE = "CONFIRMATION_REQUIRED"
 INVALID_INPUT_MESSAGE = "Please check the details you entered"
+MAX_PROBLEMS_SHOWN = 3
 
 
 @dataclass(frozen=True)
@@ -34,6 +35,15 @@ def run_save(save: Callable[[], object]) -> Outcome:
         if error.code == CONFIRMATION_CODE:
             return Outcome(warning=error.message)
         return Outcome(error=error.message)
-    except ValidationError:
-        return Outcome(error=INVALID_INPUT_MESSAGE)
+    except ValidationError as error:
+        return Outcome(error=describe_invalid(error))
     return Outcome()
+
+
+def describe_invalid(error: ValidationError) -> str:
+    """Name the fields that failed and why, so the person knows what to fix."""
+    problems = [
+        f"{' '.join(str(part) for part in item['loc']).replace('_', ' ')}: {item['msg']}"
+        for item in error.errors()[:MAX_PROBLEMS_SHOWN]
+    ]
+    return f"{INVALID_INPUT_MESSAGE} ({'; '.join(problems)})"

@@ -48,7 +48,7 @@ def test_invalid_input_never_reaches_the_gateway():
     calls = []
     farm_api, session = build(lambda request: calls.append(request))
     outcome = AgentController(farm_api, session).create_expense(FARMER_ID, {"item": ""})
-    assert outcome.error == INVALID_INPUT_MESSAGE
+    assert outcome.error.startswith(INVALID_INPUT_MESSAGE)
     assert calls == []
 
 
@@ -85,4 +85,5 @@ def test_lists_ask_for_a_page_and_parse_it():
 def test_agent_creation_validates_before_sending():
     farm_api, session = build(lambda _: httpx.Response(500))
     outcome = AdminController(farm_api, session).create_agent({"username": "x", "password": "y"})
-    assert outcome.error == INVALID_INPUT_MESSAGE
+    assert outcome.error.startswith(INVALID_INPUT_MESSAGE)
+    assert "username" in outcome.error and "password" in outcome.error
