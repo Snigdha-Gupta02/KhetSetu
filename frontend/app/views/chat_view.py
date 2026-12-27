@@ -8,6 +8,7 @@ from khetsetu_shared.contracts.common import Language
 
 from app.controllers.chat_controller import ChatController
 from app.core.chat_session import ChatSession
+from app.views.voice_input import play_spoken_reply, render_voice_input
 
 LANGUAGE_NAMES = {Language.EN: "English", Language.HI: "हिन्दी"}
 PLACEHOLDER = "For example: Ramesh, North Field, 50 kg urea, 1350, today"
@@ -19,6 +20,7 @@ def render_chat_view(controller: ChatController, chat_session: ChatSession) -> N
     language = st.selectbox("Language", list(LANGUAGE_NAMES), format_func=LANGUAGE_NAMES.get)
     for speaker, text in chat_session.history():
         st.chat_message(speaker).write(text)
+    play_spoken_reply(chat_session)
     error = None
     if chat_session.is_waiting_for_answer():
         error = render_answer_buttons(controller)
@@ -27,6 +29,8 @@ def render_chat_view(controller: ChatController, chat_session: ChatSession) -> N
             error = controller.send_message(message, language)
         if error is None:
             st.rerun()
+    if error is None and not chat_session.is_waiting_for_answer():
+        error = render_voice_input(controller, chat_session, language)
     if error:
         st.error(error)
 

@@ -6,6 +6,7 @@ from collections.abc import Callable
 
 from khetsetu_shared.contracts.chat import ChatRequest, ChatResponse, ConfirmRequest
 from khetsetu_shared.contracts.common import Language
+from khetsetu_shared.contracts.voice import AudioClip, VoiceRequest
 from pydantic import ValidationError
 
 from app.clients.api_client import ApiError
@@ -15,6 +16,8 @@ from app.core.chat_session import ChatSession
 from app.core.session_manager import SessionManager
 
 NOT_FOUND_CODE = "NOT_FOUND"
+RECORDING_TYPE = "audio/wav"
+RECORDING_REFUSED = "That recording is too long. Please keep it under about 20 seconds."
 
 
 class ChatController:
@@ -37,6 +40,25 @@ class ChatController:
             )
             self._chat_session.add_user_message(text)
             return self._chat_api.send(token, request)
+
+        return self._run(send)
+
+    def send_voice(self, recording: bytes, language: Language) -> str | None:
+        """Send a recording; return an error message, or None on success."""
+        try:
+            request = VoiceRequest(
+                audio=AudioClip.from_bytes(recording, RECORDING_TYPE),
+                thread_id=self._chat_session.thread_id(),
+                language=language,
+            )
+        except ValidationError:
+            return RECORDING_REFUSED
+
+        def send(token: str) -> ChatResponse:
+            response = self._chat_api.voice(token, request)
+            self._chat_session.add_user_message(response.transcript)
+            self._chat_session.set_speech(response.speech)
+            return response.reply
 
         return self._run(send)
 
