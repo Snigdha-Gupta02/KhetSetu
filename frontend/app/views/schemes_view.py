@@ -85,7 +85,7 @@ def _source_text(text: str, pdf: UploadedFile | None) -> str | None:
 
 def render_rules_tab(schemes: SchemeController, role: Role) -> None:
     """Review the AI's proposed rules, save them, and let an admin approve."""
-    scheme = pick_scheme(schemes, None)
+    scheme = pick_scheme(schemes, None, "rules_scheme")
     if scheme is None:
         return
     st.caption(f"Status: {scheme.status}")
@@ -146,10 +146,12 @@ def _admin_button(label: str, action: Callable[[], Outcome]) -> None:
         st.rerun()
 
 
-def pick_scheme(schemes: SchemeController, status: SchemeStatus | None) -> SchemeRead | None:
+def pick_scheme(
+    schemes: SchemeController, status: SchemeStatus | None, key: str
+) -> SchemeRead | None:
     """Let the person choose a scheme, optionally only of one status."""
     items = load_page(lambda: schemes.list_schemes(status))
-    scheme = pick("Scheme", items, lambda item: f"{item.name} ({item.status})")
+    scheme = pick("Scheme", items, lambda item: f"{item.name} ({item.status})", key=key)
     if scheme is None:
         st.info("No schemes yet")
     return scheme
@@ -159,7 +161,7 @@ def render_matches_tab(
     schemes: SchemeController, role: Role, agent: AgentController | None
 ) -> None:
     """Show how farmers stand against a live scheme, and let the agent record Applied."""
-    scheme = pick_scheme(schemes, SchemeStatus.APPROVED)
+    scheme = pick_scheme(schemes, SchemeStatus.APPROVED, "matches_scheme")
     if scheme is None:
         return
     matches = sorted(

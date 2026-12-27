@@ -39,11 +39,15 @@ def show_table(items: Sequence[BaseModel], empty_message: str) -> None:
         st.info(empty_message)
 
 
-def pick(label: str, items: Sequence[ItemT], describe: Callable[[ItemT], str]) -> ItemT | None:
+def pick(
+    label: str, items: Sequence[ItemT], describe: Callable[[ItemT], str], key: str | None = None
+) -> ItemT | None:
     """Let the person choose one record; None when the list is empty."""
     if not items:
         return None
-    index = st.selectbox(label, range(len(items)), format_func=lambda i: describe(items[i]))
+    index = st.selectbox(
+        label, range(len(items)), format_func=lambda i: describe(items[i]), key=key
+    )
     return items[index]
 
 
@@ -89,7 +93,7 @@ def render_void_form(
 ) -> None:
     """Show a reason box and button that voids the chosen record."""
     with st.expander(f"Void {label}"):
-        record = pick("Record", items, describe)
+        record = pick("Record", items, describe, key=f"void_{label}_record")
         if record is None:
             st.caption("Nothing to void")
             return
