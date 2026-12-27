@@ -4,8 +4,9 @@ from __future__ import annotations
 
 from uuid import UUID
 
+from khetsetu_shared.contracts.advice import AskAgentRequest
 from khetsetu_shared.contracts.common import Actor, MatchResponse, Page, PageRequest, SchemeStatus
-from khetsetu_shared.contracts.notification import NotificationRead, UnreadCount
+from khetsetu_shared.contracts.notification import NotificationRead, ReminderRead, UnreadCount
 from khetsetu_shared.contracts.scheme import (
     MatchRead,
     MatchResponseUpdate,
@@ -108,3 +109,13 @@ class NotificationClient:
         return NotificationRead.model_validate(
             await self._core_http.send("POST", path, actor=actor)
         )
+
+    async def list_reminders(self, actor: Actor, page: PageRequest) -> Page[ReminderRead]:
+        """List the season reminders sent to the actor's farmers."""
+        path = f"{NOTIFICATIONS}/reminders"
+        payload = await self._core_http.send("GET", path, actor=actor, params=page.model_dump())
+        return Page[ReminderRead].model_validate(payload)
+
+    async def ask_agent(self, actor: Actor, request: AskAgentRequest) -> None:
+        """Create a task for the farmer's field agent."""
+        await self._core_http.send("POST", "/questions", actor=actor, body=request)

@@ -4,6 +4,7 @@ from uuid import uuid4
 
 from app.domain.enums import ThreadStatus
 from app.domain.thread import AgentCall
+from khetsetu_shared.contracts.chat import ChatMessageRead
 from khetsetu_shared.contracts.common import Actor, Role
 from khetsetu_shared.contracts.farm import FieldRead
 from khetsetu_shared.contracts.master import CropRead
@@ -54,6 +55,8 @@ class FakeTools:
         self.report = None
         self.report_requests = []
         self.scheme = None
+        self.context = None
+        self.context_requests = []
 
     async def list_farmers(self, actor):
         return self.farmers
@@ -67,6 +70,10 @@ class FakeTools:
     async def get_balance_sheet(self, actor, farmer_id, season, year):
         self.report_requests.append((farmer_id, season, year))
         return self.report
+
+    async def get_farm_context(self, actor, farmer_id):
+        self.context_requests.append(farmer_id)
+        return self.context
 
     async def get_scheme(self, actor, scheme_id):
         return self.scheme
@@ -126,6 +133,7 @@ class MemoryStore:
         self.clock = clock
         self.threads: dict = {}
         self.logs: list = []
+        self.messages: list = []
 
     def unit_of_work(self):
         return MemoryUnitOfWork(self)
@@ -135,6 +143,7 @@ class MemoryUnitOfWork:
     def __init__(self, store: MemoryStore) -> None:
         self.threads = MemoryThreads(store)
         self.logs = MemoryLogs(store)
+        self.messages = MemoryMessages(store)
 
     async def __aenter__(self):
         return self
@@ -174,6 +183,20 @@ class MemoryLogs:
 
     async def add_calls(self, thread_id, actor, calls: list[AgentCall]):
         self._store.logs.extend((thread_id, actor.id, call) for call in calls)
+
+
+class MemoryMessages:
+    def __init__(self, store: MemoryStore) -> None:
+        self._store = store
+
+    async def add_exchange(self, actor_id, thread_id, question, answer, agent):
+        for role, text in (("USER", question), ("ASSISTANT", answer)):
+            message = ChatMessageRead(role=role, text=text, created_at=self._store.clock())
+            self._store.messages.append((actor_id, message))
+
+    async def recent(self, actor_id, limit):
+        mine = [message for owner, message in self._store.messages if owner == actor_id]
+        return mine[-limit:]
 
 
 def report_line(label: str, expense: str, income: str) -> ReportLine:

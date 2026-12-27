@@ -14,6 +14,7 @@ from khetsetu_shared.contracts.common import (
     NotificationType,
     SchemeStatus,
 )
+from khetsetu_shared.contracts.notification import ReminderRead
 from khetsetu_shared.contracts.scheme import MatchRead, SchemeCreate, SchemeRules
 
 from app.domain.eligibility import Verdict
@@ -62,6 +63,12 @@ class NotificationStore(Protocol):
         self, recipient_id: UUID, limit: int, offset: int
     ) -> tuple[list[NotificationRecord], int]:
         """Return one page of the person's notifications, newest first, and the total."""
+        ...
+
+    async def list_reminders(
+        self, agent_id: UUID | None, limit: int, offset: int
+    ) -> tuple[list[ReminderRead], int]:
+        """Return one page of season reminders, optionally of one agent's farmers, and the total."""
         ...
 
     async def count_unread(self, recipient_id: UUID) -> int:

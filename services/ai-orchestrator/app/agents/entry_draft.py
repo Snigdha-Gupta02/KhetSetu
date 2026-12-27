@@ -39,3 +39,13 @@ class BalanceQuestion(BaseModel):
     topic: str | None = Field(default=None, description="SUMMARY, BEST_CROP or WORST_CROP")
     season: str | None = Field(default=None, description="KHARIF, RABI or ZAID")
     year: int | None = None
+
+
+class FarmAnswer(BaseModel):
+    """The chatbot's reading of a farmer's question and its answer."""
+
+    on_topic: bool = Field(description="True only for questions about farming")
+    answer: str = ""
+    needs_agent_check: bool = Field(
+        default=False, description="True for pesticide dose, disease, pests or anything uncertain"
+    )

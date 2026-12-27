@@ -6,10 +6,11 @@ import logging
 from typing import Any
 
 from khetsetu_shared.contracts.chat import ChatOutcome
+from khetsetu_shared.contracts.common import Role
 from khetsetu_shared.errors import AppError
 
 from app.agents.entry_draft import IntentResult
-from app.agents.routing import AGENT_NODES, DATA_ENTRY_NODE, INTENT_AGENT, ROLE_AGENTS
+from app.agents.routing import AGENT_NODES, CHATBOT_NODE, DATA_ENTRY_NODE, INTENT_AGENT, ROLE_AGENTS
 from app.agents.state import ChatState, Reply
 from app.domain.enums import AgentName, Intent
 from app.domain.thread import AgentCall
@@ -60,7 +61,9 @@ class Supervisor:
 
     @staticmethod
     def next_after_start(state: ChatState) -> str:
-        """Continue an open question with the same agent; otherwise classify."""
+        """Send farmers straight to the chatbot, continue an open question, or classify."""
+        if state.actor.role == Role.FARMER:
+            return CHATBOT_NODE
         if state.is_continuing:
             return AGENT_NODES.get(state.agent, DATA_ENTRY_NODE)
         return CLASSIFY_NODE

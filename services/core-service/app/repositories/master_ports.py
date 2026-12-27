@@ -2,10 +2,11 @@
 
 from __future__ import annotations
 
+import datetime as dt
 from typing import Protocol
 from uuid import UUID
 
-from khetsetu_shared.contracts.common import Season
+from khetsetu_shared.contracts.common import Season, WaterNeed
 from khetsetu_shared.contracts.master import CropCreate, SeasonCreate
 
 
@@ -13,6 +14,26 @@ class MasterRecord(Protocol):
     """A stored crop or season entry."""
 
     id: UUID
+
+
+class CropRecord(Protocol):
+    """A stored crop with what the plan builder needs."""
+
+    id: UUID
+    name: str
+    family: str
+    suitable_seasons: list[str]
+    suitable_soils: list[str]
+    water_need: WaterNeed
+
+
+class SeasonRecord(Protocol):
+    """A stored season calendar entry."""
+
+    id: UUID
+    name: Season
+    year: int
+    start_date: dt.date
 
 
 class CropStore(Protocol):
@@ -32,6 +53,10 @@ class CropStore(Protocol):
 
     async def find_by_name(self, name: str) -> MasterRecord | None:
         """Return the active crop with this name."""
+        ...
+
+    async def all_active(self) -> list[CropRecord]:
+        """Return every active crop."""
         ...
 
     async def list_crops(self, limit: int, offset: int) -> tuple[list[MasterRecord], int]:
@@ -56,6 +81,10 @@ class SeasonStore(Protocol):
 
     async def find_by_name_and_year(self, name: Season, year: int) -> MasterRecord | None:
         """Return the active entry for this season and year."""
+        ...
+
+    async def starting_between(self, after: dt.date, until: dt.date) -> list[SeasonRecord]:
+        """Return active seasons that start after one date and on or before another."""
         ...
 
     async def list_seasons(self, limit: int, offset: int) -> tuple[list[MasterRecord], int]:

@@ -26,8 +26,10 @@ ROLE_AGENTS: dict[Role, frozenset[AgentName]] = {
 
 DATA_ENTRY_NODE = "extract"
 BALANCE_NODE = "balance"
+CHATBOT_NODE = "chatbot"
 
 AGENT_NODES: dict[AgentName, str] = {
     AgentName.DATA_ENTRY: DATA_ENTRY_NODE,
     AgentName.BALANCE_SHEET: BALANCE_NODE,
+    AgentName.CHATBOT: CHATBOT_NODE,
 }

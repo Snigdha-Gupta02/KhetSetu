@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import timedelta
 
@@ -12,10 +13,12 @@ from app.core.config import CoreSettings
 from app.core.hasher import PasswordHasher
 from app.notifications.channels import ConsoleChannel
 from app.notifications.templates import NotificationTemplates
-from app.repositories.unit_of_work import DatabaseUnitOfWork
+from app.repositories.unit_of_work import DatabaseUnitOfWork, UnitOfWork
 from app.services.auth_service import AuthService
 from app.services.cycle_service import CycleService
+from app.services.daily_jobs import DailyJobs
 from app.services.expense_service import ExpenseService
+from app.services.farm_context_service import FarmContextService
 from app.services.farm_record_loader import FarmRecordLoader
 from app.services.farmer_access import FarmerAccessGuard, FarmerAccessPolicy
 from app.services.farmer_service import FarmerService
@@ -24,9 +27,11 @@ from app.services.income_service import IncomeService
 from app.services.lockout_policy import LockoutPolicy
 from app.services.master_data_service import CropService, SeasonService
 from app.services.notification_service import NotificationService
+from app.services.question_service import QuestionService
 from app.services.report_service import ReportService
 from app.services.scheme_matching_service import SchemeMatchingService
 from app.services.scheme_service import SchemeService
+from app.services.season_reminder_service import SeasonReminderService
 from app.services.setting_service import SettingService
 from app.services.user_service import UserService
 
@@ -49,6 +54,9 @@ class ServiceContainer:
     notifications: NotificationService
     schemes: SchemeService
     matching: SchemeMatchingService
+    farm_context: FarmContextService
+    questions: QuestionService
+    daily: DailyJobs
 
 
 def build_container(settings: CoreSettings, database: DatabaseManager) -> ServiceContainer:
@@ -64,10 +72,11 @@ def build_container(settings: CoreSettings, database: DatabaseManager) -> Servic
 
     policy = LockoutPolicy(settings.max_failed_logins, timedelta(minutes=settings.lockout_minutes))
     notifications = NotificationService(unit_of_work_factory, [ConsoleChannel()], max_page_size)
+    templates = NotificationTemplates()
     matching = SchemeMatchingService(
         unit_of_work_factory,
         notifications,
-        NotificationTemplates(),
+        templates,
         guard,
         today_in_india,
         max_page_size,
@@ -89,4 +98,25 @@ def build_container(settings: CoreSettings, database: DatabaseManager) -> Servic
         notifications=notifications,
         schemes=SchemeService(unit_of_work_factory, matching.match_scheme, max_page_size),
         matching=matching,
+        farm_context=FarmContextService(unit_of_work_factory, guard),
+        questions=QuestionService(unit_of_work_factory, notifications, templates, today_in_india),
+        daily=_build_daily_jobs(settings, unit_of_work_factory, notifications, templates, matching),
     )
+
+
+def _build_daily_jobs(
+    settings: CoreSettings,
+    unit_of_work_factory: Callable[[], UnitOfWork],
+    notifications: NotificationService,
+    templates: NotificationTemplates,
+    matching: SchemeMatchingService,
+) -> DailyJobs:
+    reminders = SeasonReminderService(
+        unit_of_work_factory,
+        notifications,
+        templates,
+        today_in_india,
+        settings.reminder_days_before,
+        settings.second_reminder_days_before,
+    )
+    return DailyJobs(reminders, matching)

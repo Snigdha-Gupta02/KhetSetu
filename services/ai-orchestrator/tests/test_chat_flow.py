@@ -138,10 +138,10 @@ async def test_unacceptable_amount_is_questioned_not_saved():
 
 
 async def test_farmer_cannot_reach_the_data_entry_agent():
-    flow = build()
+    flow = make_flow(ScriptedLlm(FarmAnswer=[{"on_topic": False}]), FakeTools())
     reply = await flow.container.chat.chat(FARMER, message())
     assert reply.outcome == ChatOutcome.REFUSED
-    assert flow.llm.count("EntryDraft") == 0
+    assert flow.llm.count("EntryDraft") == 0 and flow.tools.created == []
 
 
 async def test_message_that_fits_no_agent_is_refused_politely():

@@ -28,3 +28,13 @@ class UnreadCount(BaseModel):
     """How many notifications the person has not opened."""
 
     count: int
+
+
+class ReminderRead(BaseModel):
+    """A season reminder sent to one of an agent's farmers (RMD-6)."""
+
+    farmer_id: UUID
+    farmer_name: str
+    title: str
+    status: NotificationStatus
+    created_at: datetime

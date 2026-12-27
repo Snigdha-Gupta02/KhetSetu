@@ -5,10 +5,12 @@ from __future__ import annotations
 from uuid import UUID
 
 from khetsetu_shared.contracts.common import Language, NotificationStatus, NotificationType
+from khetsetu_shared.contracts.notification import ReminderRead
 from sqlalchemy import func, select, update
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.models.farmer_model import Farmer
 from app.models.notification_model import Notification
 
 
@@ -86,3 +88,37 @@ class NotificationRepository:
             .execution_options(populate_existing=True)
         )
         return await self._session.scalar(statement)
+
+    async def list_reminders(
+        self, agent_id: UUID | None, limit: int, offset: int
+    ) -> tuple[list[ReminderRead], int]:
+        """Return one page of season reminders sent to farmers, optionally one agent's."""
+        conditions = [
+            Notification.type == NotificationType.SEASON_REMINDER,
+            Farmer.voided_at.is_(None),
+        ]
+        if agent_id is not None:
+            conditions.append(Farmer.agent_id == agent_id)
+        joined = Notification.recipient_id == Farmer.id
+        page = (
+            select(Notification, Farmer.name)
+            .join(Farmer, joined)
+            .where(*conditions)
+            .order_by(Notification.created_at.desc(), Notification.id)
+            .limit(limit)
+            .offset(offset)
+        )
+        count = (
+            select(func.count()).select_from(Notification).join(Farmer, joined).where(*conditions)
+        )
+        reminders = [
+            ReminderRead(
+                farmer_id=row.recipient_id,
+                farmer_name=name,
+                title=row.title,
+                status=row.status,
+                created_at=row.created_at,
+            )
+            for row, name in (await self._session.execute(page)).all()
+        ]
+        return reminders, await self._session.scalar(count) or 0

@@ -5,7 +5,6 @@ from __future__ import annotations
 import datetime as dt
 import logging
 from collections.abc import Callable
-from dataclasses import dataclass
 from uuid import UUID
 
 from khetsetu_shared.contracts.common import (
@@ -23,7 +22,8 @@ from khetsetu_shared.contracts.scheme import MatchRead, SchemeRules
 from khetsetu_shared.errors import NotFoundError
 
 from app.domain.eligibility import FarmerFacts, evaluate
-from app.notifications.templates import NotificationTemplates, SchemeNotice, Text
+from app.notifications.pending import PendingNotice
+from app.notifications.templates import NotificationTemplates, SchemeNotice
 from app.repositories.ports import FarmerRecord
 from app.repositories.scheme_ports import SchemeRecord
 from app.repositories.unit_of_work import UnitOfWork
@@ -35,17 +35,6 @@ logger = logging.getLogger(__name__)
 
 FARMER_PAGE_SIZE = 200
 AGENT_LANGUAGE = Language.EN
-
-
-@dataclass(frozen=True)
-class PendingNotice:
-    """A notification decided during matching and sent once the data is saved."""
-
-    recipient_id: UUID
-    type: NotificationType
-    language: Language
-    text: Text
-    event_key: str
 
 
 class SchemeMatchingService:
@@ -107,6 +96,14 @@ class SchemeMatchingService:
                 if rules is not None:
                     pending.extend(await self._match(unit_of_work, scheme, rules, farmer, crops))
         await self._send(pending)
+
+    async def rematch_live(self) -> int:
+        """Check every farmer against every live scheme again; return how many schemes ran."""
+        async with self._unit_of_work_factory() as unit_of_work:
+            schemes = await unit_of_work.schemes.list_open_approved(self._today())
+        for scheme in schemes:
+            await self.match_scheme(scheme.id)
+        return len(schemes)
 
     async def refresh_farmer(self, actor: Actor, farmer_id: UUID) -> None:
         """Check an assigned farmer again, for example after new crops or income were recorded."""
@@ -198,11 +195,4 @@ class SchemeMatchingService:
 
     async def _send(self, pending: list[PendingNotice]) -> None:
         for notice in pending:
-            await self._notifications.send(
-                notice.recipient_id,
-                notice.type,
-                notice.language,
-                notice.text.title,
-                notice.text.body,
-                notice.event_key,
-            )
+            await self._notifications.send_notice(notice)

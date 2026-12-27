@@ -6,7 +6,7 @@ from decimal import Decimal
 from typing import Protocol
 from uuid import UUID
 
-from khetsetu_shared.contracts.common import Actor, Season
+from khetsetu_shared.contracts.common import Actor, CycleStatus, IrrigationSource, Season, SoilType
 from khetsetu_shared.contracts.farm import CycleCreate, ExpenseCreate, FieldCreate
 from khetsetu_shared.contracts.income import IncomeCreate
 
@@ -18,6 +18,8 @@ class FieldRecord(Protocol):
     farmer_id: UUID
     name: str
     area_acres: Decimal
+    soil: SoilType
+    irrigation: IrrigationSource
 
 
 class CycleRecord(Protocol):
@@ -29,6 +31,7 @@ class CycleRecord(Protocol):
     season: Season
     year: int
     area_acres: Decimal
+    status: CycleStatus
 
 
 class ExpenseRecord(Protocol):

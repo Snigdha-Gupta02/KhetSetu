@@ -7,6 +7,7 @@ from types import TracebackType
 from typing import Protocol
 from uuid import UUID
 
+from khetsetu_shared.contracts.chat import ChatMessageRead
 from khetsetu_shared.contracts.common import Actor
 
 from app.domain.thread import AgentCall, ChatThread
@@ -38,11 +39,26 @@ class LogStore(Protocol):
         ...
 
 
+class MessageStore(Protocol):
+    """Storage of the conversation history."""
+
+    async def add_exchange(
+        self, actor_id: UUID, thread_id: UUID, question: str, answer: str, agent: str | None
+    ) -> None:
+        """Store what the person said and what the assistant answered."""
+        ...
+
+    async def recent(self, actor_id: UUID, limit: int) -> list[ChatMessageRead]:
+        """Return the person's latest messages, oldest first."""
+        ...
+
+
 class UnitOfWork(Protocol):
     """What services need from a transaction."""
 
     threads: ThreadStore
     logs: LogStore
+    messages: MessageStore
 
     async def __aenter__(self) -> UnitOfWork:
         """Begin the transaction."""

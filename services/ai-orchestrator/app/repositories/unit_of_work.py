@@ -8,6 +8,7 @@ from types import TracebackType
 from khetsetu_shared.database import DatabaseManager
 
 from app.repositories.log_repository import LogRepository
+from app.repositories.message_repository import MessageRepository
 from app.repositories.thread_repository import ThreadRepository
 
 
@@ -16,6 +17,7 @@ class DatabaseUnitOfWork:
 
     threads: ThreadRepository
     logs: LogRepository
+    messages: MessageRepository
 
     def __init__(self, database: DatabaseManager) -> None:
         """Remember the manager that opens sessions."""
@@ -27,6 +29,7 @@ class DatabaseUnitOfWork:
         session = await self._stack.enter_async_context(self._database.session())
         self.threads = ThreadRepository(session)
         self.logs = LogRepository(session)
+        self.messages = MessageRepository(session)
         return self
 
     async def __aexit__(

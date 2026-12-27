@@ -28,6 +28,7 @@ class FarmerRecord(Protocol):
     id: UUID
     agent_id: UUID
     name: str
+    district: str
     state: str
     language: Language
     age: int
