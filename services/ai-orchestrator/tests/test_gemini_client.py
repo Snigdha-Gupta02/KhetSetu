@@ -4,6 +4,7 @@ from app.llm.gemini_client import GeminiClient
 from google.genai.errors import ServerError
 from khetsetu_shared.errors import AssistantUnavailableError
 from langchain_core.exceptions import OutputParserException
+from langchain_google_genai.chat_models import ChatGoogleGenerativeAIError
 from pydantic import BaseModel
 
 
@@ -48,6 +49,14 @@ async def test_transient_failure_is_retried_once():
     client, runnable = client_with(ServerError(503, {}), Answer(value="ok"))
     assert (await client.structured(Answer, "s", "t")).value == "ok"
     assert runnable.calls == 2
+
+
+async def test_a_provider_rejection_such_as_an_unknown_model_is_not_an_internal_error():
+    client, _ = client_with(
+        ChatGoogleGenerativeAIError("no model"), ChatGoogleGenerativeAIError("x")
+    )
+    with pytest.raises(AssistantUnavailableError, match="busy"):
+        await client.structured(Answer, "s", "t")
 
 
 async def test_provider_failure_after_the_retry_raises_assistant_unavailable():
