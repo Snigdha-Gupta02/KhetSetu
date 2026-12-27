@@ -60,7 +60,6 @@ def render_incomes_tab(money: MoneyController, farmer: FarmerRead) -> None:
     incomes = load_page(lambda: money.list_incomes(farmer.id))
     show_table(incomes, "No incomes recorded")
     render_void_form(
-        "void_income",
         "an income",
         incomes,
         lambda income: f"{income.date} {income.type} {income.amount}",

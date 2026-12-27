@@ -82,7 +82,6 @@ def report(outcome: Outcome) -> None:
 
 
 def render_void_form(
-    key: str,
     label: str,
     items: Sequence[ItemT],
     describe: Callable[[ItemT], str],
@@ -94,6 +93,6 @@ def render_void_form(
         if record is None:
             st.caption("Nothing to void")
             return
-        reason = st.text_input("Reason", key=f"{key}_reason")
-        if st.button("Void", key=f"{key}_button"):
+        reason = st.text_input("Reason", key=f"void_{label}_reason")
+        if st.button("Void", key=f"void_{label}_button"):
             report(void(record, reason))

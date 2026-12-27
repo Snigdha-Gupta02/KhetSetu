@@ -26,7 +26,6 @@ def render_records_view(controller: AgentController, money: MoneyController) -> 
         fields = load_page(lambda: controller.list_fields(farmer.id))
         show_table(fields, "No fields recorded")
         render_void_form(
-            "void_field",
             "a field",
             fields,
             lambda field: field.name,
@@ -38,7 +37,6 @@ def render_records_view(controller: AgentController, money: MoneyController) -> 
         expenses = load_page(lambda: controller.list_expenses(farmer.id))
         show_table(expenses, "No expenses recorded")
         render_void_form(
-            "void_expense",
             "an expense",
             expenses,
             lambda expense: f"{expense.date} {expense.item} {expense.amount}",
@@ -57,7 +55,6 @@ def render_cycles(controller: AgentController, fields: list) -> None:
     cycles = load_page(lambda: controller.list_cycles(field.id))
     show_table(cycles, "No crop cycles recorded")
     render_void_form(
-        "void_cycle",
         "a crop cycle",
         cycles,
         lambda cycle: f"{cycle.season} {cycle.year}",

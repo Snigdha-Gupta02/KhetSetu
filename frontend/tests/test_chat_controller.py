@@ -66,7 +66,7 @@ def test_answering_sends_the_choice_and_stops_waiting_when_saved():
 
     controller, chat, _, _ = build(handler)
     controller.send_message("x", Language.EN)
-    assert controller.answer(True) is None
+    assert controller.confirm() is None
     assert b'"confirmed":true' in seen["body"].replace(b" ", b"")
     assert not chat.is_waiting_for_answer()
 
@@ -80,7 +80,7 @@ def test_expired_summary_shows_the_error_and_stops_waiting():
 
     controller, chat, _, _ = build(handler)
     controller.send_message("x", Language.EN)
-    assert controller.answer(True) == "Nothing is waiting"
+    assert controller.confirm() == "Nothing is waiting"
     assert not chat.is_waiting_for_answer()
 
 
