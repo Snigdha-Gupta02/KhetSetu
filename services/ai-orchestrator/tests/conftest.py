@@ -11,7 +11,7 @@ from khetsetu_shared.testing import read_test_database_url
 from pydantic import SecretStr
 from sqlalchemy import text
 
-from tests.fakes import FakeTools, ManualTime, MemoryStore, ScriptedLlm
+from tests.fakes import FakeTools, FakeVoice, ManualTime, MemoryStore, ScriptedLlm
 
 
 def build_settings(database_url: str = "postgresql://unused", **overrides) -> AiSettings:
@@ -30,13 +30,16 @@ class Flow:
     tools: FakeTools
     store: MemoryStore
     time: ManualTime
+    voice: FakeVoice
 
 
-def make_flow(llm: ScriptedLlm, tools: FakeTools) -> Flow:
+def make_flow(llm: ScriptedLlm, tools: FakeTools, voice: FakeVoice | None = None) -> Flow:
     time = ManualTime()
     store = MemoryStore(time)
-    container = build_services(Adapters(llm, tools, store.unit_of_work), build_settings(), time)
-    return Flow(container, llm, tools, store, time)
+    voice = voice or FakeVoice()
+    adapters = Adapters(llm, tools, store.unit_of_work, voice)
+    container = build_services(adapters, build_settings(), time)
+    return Flow(container, llm, tools, store, time, voice)
 
 
 @pytest.fixture

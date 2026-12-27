@@ -17,6 +17,7 @@ class AiSettings(DatabaseSettings):
     core_service_url: str
     gemini_api_key: SecretStr = SecretStr("")
     gemini_model: str = ""
+    gemini_tts_model: str = ""
     log_level: str = "INFO"
     llm_timeout_seconds: float = 15.0
     llm_retries: int = 1

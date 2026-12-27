@@ -12,6 +12,7 @@ from khetsetu_shared.contracts.chat import (
 )
 from khetsetu_shared.contracts.common import Actor
 from khetsetu_shared.contracts.scheme import SchemeRules
+from khetsetu_shared.contracts.voice import VoiceRequest, VoiceResponse
 from khetsetu_shared.service_http import ServiceHttp
 
 
@@ -26,6 +27,11 @@ class AiClient:
         """Send a typed message."""
         payload = await self._ai_http.post("/chat", actor=actor, body=request)
         return ChatResponse.model_validate(payload)
+
+    async def voice(self, actor: Actor, request: VoiceRequest) -> VoiceResponse:
+        """Send a recording."""
+        payload = await self._ai_http.post("/chat/voice", actor=actor, body=request)
+        return VoiceResponse.model_validate(payload)
 
     async def confirm(self, actor: Actor, request: ConfirmRequest) -> ChatResponse:
         """Send the Yes or No answer."""
