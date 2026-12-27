@@ -4,8 +4,9 @@ from __future__ import annotations
 
 from uuid import UUID
 
+from khetsetu_shared.contracts.advice import AskAgentRequest
 from khetsetu_shared.contracts.common import MatchResponse, Page, SchemeStatus
-from khetsetu_shared.contracts.notification import NotificationRead, UnreadCount
+from khetsetu_shared.contracts.notification import NotificationRead, ReminderRead, UnreadCount
 from khetsetu_shared.contracts.scheme import (
     MatchRead,
     MatchResponseUpdate,
@@ -124,3 +125,15 @@ class NotificationApi:
             "POST", f"{NOTIFICATIONS}/{notification_id}/read", access_token=token
         )
         return NotificationRead.model_validate(payload)
+
+    def list_reminders(self, token: str) -> Page[ReminderRead]:
+        """List the season reminders sent to the agent's farmers."""
+        payload = self._api.call(
+            "GET", f"{NOTIFICATIONS}/reminders", params={"limit": PAGE_LIMIT}, access_token=token
+        )
+        return Page[ReminderRead].model_validate(payload)
+
+    def ask_agent(self, token: str, question: str) -> None:
+        """Ask the farmer's field agent a question."""
+        body = AskAgentRequest(question=question).model_dump()
+        self._api.call("POST", f"{NOTIFICATIONS}/ask-agent", body=body, access_token=token)

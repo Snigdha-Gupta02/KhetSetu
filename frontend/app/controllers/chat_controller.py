@@ -40,6 +40,17 @@ class ChatController:
 
         return self._run(send)
 
+    def load_history(self) -> str | None:
+        """Show earlier messages once per session; return an error message, or None."""
+        if self._chat_session.is_history_loaded():
+            return None
+        try:
+            messages = self._chat_api.history(self._session.access_token() or "")
+        except ApiError as error:
+            return error.message
+        self._chat_session.load_history(messages)
+        return None
+
     def answer(self, confirmed: bool) -> str | None:
         """Answer the waiting summary; return an error message, or None on success."""
         return self._run(

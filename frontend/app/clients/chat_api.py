@@ -2,12 +2,18 @@
 
 from __future__ import annotations
 
-from khetsetu_shared.contracts.chat import ChatRequest, ChatResponse, ConfirmRequest
+from khetsetu_shared.contracts.chat import (
+    ChatMessageRead,
+    ChatRequest,
+    ChatResponse,
+    ConfirmRequest,
+)
 
 from app.clients.api_client import ApiClient
 
 CHAT_PATH = "/api/v1/chat"
 CONFIRM_PATH = "/api/v1/chat/confirm"
+HISTORY_PATH = "/api/v1/chat/history"
 
 
 class ChatApi:
@@ -30,3 +36,8 @@ class ChatApi:
             "POST", CONFIRM_PATH, body=request.model_dump(mode="json"), access_token=token
         )
         return ChatResponse.model_validate(payload)
+
+    def history(self, token: str) -> list[ChatMessageRead]:
+        """Fetch the person's earlier chatbot messages."""
+        payload = self._api.call("GET", HISTORY_PATH, access_token=token)
+        return [ChatMessageRead.model_validate(item) for item in payload]

@@ -24,6 +24,7 @@ from app.core.chat_session import ChatSession
 from app.core.config import FrontendSettings
 from app.core.session_manager import SessionManager
 from app.views.admin_views import render_agents_view, render_master_view
+from app.views.ask_view import render_ask_view
 from app.views.balance_sheet_view import render_balance_sheet_view
 from app.views.chat_view import render_chat_view
 from app.views.entry_forms_view import render_forms_view
@@ -47,6 +48,14 @@ def build_api_client() -> ApiClient:
     return ApiClient(http_client)
 
 
+def build_chat(
+    api_client: ApiClient, session: SessionManager
+) -> tuple[ChatSession, ChatController]:
+    """Create the conversation state and the controller that sends messages."""
+    chat_session = ChatSession(st.session_state)
+    return chat_session, ChatController(ChatApi(api_client), session, chat_session)
+
+
 def build_pages(role: Role | None, session: SessionManager) -> dict[str, Callable[[], None]]:
     """Return the screens a role may open, by menu label."""
     farm_api = FarmApi(build_api_client())
@@ -62,17 +71,18 @@ def build_pages(role: Role | None, session: SessionManager) -> dict[str, Callabl
         pages["Schemes"] = lambda: render_schemes_view(schemes, Role.ADMIN, None)
     elif role == Role.AGENT:
         agent = AgentController(farm_api, session)
-        chat_session = ChatSession(st.session_state)
-        chat = ChatController(ChatApi(build_api_client()), session, chat_session)
+        chat_session, chat = build_chat(api_client, session)
         pages["Chat"] = lambda: render_chat_view(chat, chat_session)
         pages["My farmers"] = lambda: render_records_view(agent, money)
         pages["Forms"] = lambda: render_forms_view(agent, money)
         pages["Balance sheet"] = lambda: render_balance_sheet_view(agent, money)
         pages["Schemes"] = lambda: render_schemes_view(schemes, Role.AGENT, agent)
-        pages["Inbox"] = lambda: render_inbox_view(inbox)
+        pages["Inbox"] = lambda: render_inbox_view(inbox, show_reminders=True)
     elif role == Role.FARMER:
         pages["My money"] = lambda: render_my_money_view(money)
-        pages["Inbox"] = lambda: render_inbox_view(inbox)
+        chat_session, chat = build_chat(api_client, session)
+        pages["Ask"] = lambda: render_ask_view(chat, chat_session, inbox)
+        pages["Inbox"] = lambda: render_inbox_view(inbox, show_reminders=False)
     return pages
 
 

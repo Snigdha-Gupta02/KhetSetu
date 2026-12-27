@@ -6,15 +6,17 @@ from collections.abc import MutableMapping
 from typing import Any
 from uuid import UUID
 
-from khetsetu_shared.contracts.chat import ChatOutcome, ChatResponse
+from khetsetu_shared.contracts.chat import ChatMessageRead, ChatOutcome, ChatResponse, MessageRole
 
 from app.core.session_manager import CHAT_PREFIX
 
 HISTORY_KEY = f"{CHAT_PREFIX}history"
 THREAD_KEY = f"{CHAT_PREFIX}thread_id"
 WAITING_KEY = f"{CHAT_PREFIX}waiting"
+LOADED_KEY = f"{CHAT_PREFIX}history_loaded"
 USER = "user"
 ASSISTANT = "assistant"
+_SPEAKERS = {MessageRole.USER: USER, MessageRole.ASSISTANT: ASSISTANT}
 
 
 class ChatSession:
@@ -49,3 +51,18 @@ class ChatSession:
     def stop_waiting(self) -> None:
         """Forget a summary that can no longer be answered."""
         self._storage[WAITING_KEY] = False
+
+    def is_history_loaded(self) -> bool:
+        """Return True once earlier messages were fetched in this browser session."""
+        return bool(self._storage.get(LOADED_KEY))
+
+    def load_history(self, messages: list[ChatMessageRead]) -> None:
+        """Show the earlier messages before anything typed in this session."""
+        earlier = [(_SPEAKERS[message.role], message.text) for message in messages]
+        self.history()[:0] = earlier
+        self._storage[LOADED_KEY] = True
+
+    def last_question(self) -> str | None:
+        """Return the latest thing the person typed, if any."""
+        typed = [text for speaker, text in self.history() if speaker == USER]
+        return typed[-1] if typed else None
