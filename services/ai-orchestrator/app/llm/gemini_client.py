@@ -11,6 +11,7 @@ from google.genai.errors import APIError
 from khetsetu_shared.errors import AssistantUnavailableError
 from langchain_core.exceptions import OutputParserException
 from langchain_google_genai import ChatGoogleGenerativeAI
+from langchain_google_genai.chat_models import ChatGoogleGenerativeAIError
 from pydantic import ValidationError
 
 from app.llm.client import InvalidOutputError, SchemaT
@@ -20,7 +21,7 @@ logger = logging.getLogger(__name__)
 NOT_CONFIGURED_MESSAGE = "The assistant is not set up yet. Please contact your administrator."
 BUSY_MESSAGE = "The assistant is busy right now. Please try again in a moment."
 
-TRANSIENT_ERRORS = (TimeoutError, httpx.HTTPError, APIError)
+PROVIDER_ERRORS = (TimeoutError, httpx.HTTPError, APIError, ChatGoogleGenerativeAIError)
 INVALID_OUTPUT_ERRORS = (OutputParserException, ValidationError)
 
 
@@ -50,8 +51,10 @@ class GeminiClient:
         for attempt in range(self._retries + 1):
             try:
                 return await self._ask(runnable, messages, schema)
-            except TRANSIENT_ERRORS as error:
-                logger.warning("Gemini call failed (attempt %s)", attempt + 1)
+            except PROVIDER_ERRORS as error:
+                logger.warning(
+                    "Gemini call failed (attempt %s): %s", attempt + 1, type(error).__name__
+                )
                 if attempt == self._retries:
                     raise AssistantUnavailableError(BUSY_MESSAGE) from error
         raise AssistantUnavailableError(BUSY_MESSAGE)
