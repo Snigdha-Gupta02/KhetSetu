@@ -51,7 +51,7 @@ class QuestionService:
             raise NotFoundError("Farmer not found")
         digest = hashlib.sha256(request.question.strip().lower().encode()).hexdigest()
         text = self._templates.farmer_question(AGENT_LANGUAGE, farmer.name, request.question)
-        await self._notifications.send_notice(
+        await self._notifications.send(
             PendingNotice(
                 farmer.agent_id,
                 NotificationType.AGENT_TASK,

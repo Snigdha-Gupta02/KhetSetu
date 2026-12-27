@@ -5,6 +5,7 @@ from uuid import uuid4
 from app.domain.enums import AgentName, ThreadStatus
 from app.domain.thread import AgentCall, ChatThread
 from app.models.chat_models import AgentLogRow
+from app.repositories.ports import Exchange
 from app.repositories.unit_of_work import DatabaseUnitOfWork
 from khetsetu_shared.contracts.common import Actor, Language, Role, Source
 from sqlalchemy import select
@@ -103,10 +104,16 @@ async def test_thread_remembers_which_agent_it_is_with(database):
 async def test_history_returns_a_persons_latest_messages_oldest_first(database):
     thread_id = uuid4()
     async with DatabaseUnitOfWork(database) as unit_of_work:
-        await unit_of_work.messages.add_exchange(ACTOR.id, thread_id, "first?", "one", "CHATBOT")
+        await unit_of_work.messages.add_exchange(
+            Exchange(ACTOR.id, thread_id, "first?", "one", "CHATBOT")
+        )
     async with DatabaseUnitOfWork(database) as unit_of_work:
-        await unit_of_work.messages.add_exchange(ACTOR.id, thread_id, "second?", "two", "CHATBOT")
-        await unit_of_work.messages.add_exchange(uuid4(), thread_id, "other?", "no", "CHATBOT")
+        await unit_of_work.messages.add_exchange(
+            Exchange(ACTOR.id, thread_id, "second?", "two", "CHATBOT")
+        )
+        await unit_of_work.messages.add_exchange(
+            Exchange(uuid4(), thread_id, "other?", "no", "CHATBOT")
+        )
     async with DatabaseUnitOfWork(database) as unit_of_work:
         last_three = await unit_of_work.messages.recent(ACTOR.id, 3)
     assert [message.text for message in last_three] == ["one", "second?", "two"]

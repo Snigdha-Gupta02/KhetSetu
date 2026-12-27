@@ -57,7 +57,17 @@ class Share:
     crop_id: UUID | None
 
 
-LineKey = Callable[["Share"], tuple[UUID | None, str] | None]
+@dataclass(frozen=True)
+class Period:
+    """The season and year a report is limited to; empty means all time."""
+
+    season: Season | None = None
+    year: int | None = None
+
+
+ALL_TIME = Period()
+
+LineKey = Callable[["Share"], list[tuple[UUID | None, str]]]
 
 
 def result_of(profit: Decimal) -> ProfitResult:
@@ -91,14 +101,13 @@ class BalanceCalculator:
         farmer_id: UUID,
         expenses: Iterable[MoneyEntry],
         incomes: Iterable[MoneyEntry],
-        season: Season | None = None,
-        year: int | None = None,
+        period: Period = ALL_TIME,
     ) -> BalanceReport:
         """Work out the whole report, optionally for one season and year."""
         cost_shares = [share for entry in expenses for share in self._allocate_expense(entry)]
         income_shares = [self._income_share(entry) for entry in incomes]
-        keep = self._season_filter(season, year)
-        if keep is not None:
+        if period != ALL_TIME:
+            keep = self._cycles_in(period)
             cost_shares = [share for share in cost_shares if share.cycle_id in keep]
             income_shares = [share for share in income_shares if share.cycle_id in keep]
         by_crop = self._lines(cost_shares, income_shares, self._crop_key)
@@ -106,8 +115,8 @@ class BalanceCalculator:
         total_income = sum((share.amount for share in income_shares), ZERO)
         return BalanceReport(
             farmer_id=farmer_id,
-            season=season,
-            year=year,
+            season=period.season,
+            year=period.year,
             general_cost_mode=self._mode,
             total_expense=total_expense,
             total_income=total_income,
@@ -125,13 +134,11 @@ class BalanceCalculator:
             worst_crop=by_crop[-1] if by_crop else None,
         )
 
-    def _season_filter(self, season: Season | None, year: int | None) -> set[UUID] | None:
-        if season is None and year is None:
-            return None
+    def _cycles_in(self, period: Period) -> set[UUID]:
         return {
             cycle.id
             for cycle in self._cycles.values()
-            if season in (None, cycle.season) and year in (None, cycle.year)
+            if period.season in (None, cycle.season) and period.year in (None, cycle.year)
         }
 
     def _allocate_expense(self, entry: MoneyEntry) -> list[Share]:
@@ -168,31 +175,34 @@ class BalanceCalculator:
             return self._cycle_share(entry.amount, entry.cycle_id)
         return Share(entry.amount, None, None, entry.crop_id)
 
-    def _crop_key(self, share: Share) -> tuple[UUID | None, str] | None:
+    def _crop_key(self, share: Share) -> list[tuple[UUID | None, str]]:
         if share.crop_id is None:
-            return None
-        return share.crop_id, self._names.get(share.crop_id, "")
+            return []
+        return [(share.crop_id, self._names.get(share.crop_id, ""))]
 
-    def _field_key(self, share: Share) -> tuple[UUID | None, str] | None:
+    def _field_key(self, share: Share) -> list[tuple[UUID | None, str]]:
         if share.field_id is None:
-            return None
-        return share.field_id, self._fields[share.field_id].name
+            return []
+        return [(share.field_id, self._fields[share.field_id].name)]
 
-    def _season_key(self, share: Share) -> tuple[UUID | None, str] | None:
+    def _season_key(self, share: Share) -> list[tuple[UUID | None, str]]:
         if share.cycle_id is None:
-            return None
+            return []
         cycle = self._cycles[share.cycle_id]
-        return None, f"{cycle.season.value} {cycle.year}"
+        return [(None, f"{cycle.season.value} {cycle.year}")]
 
     @staticmethod
-    def _lines(costs: list[Share], incomes: list[Share], key_of: LineKey) -> list[ReportLine]:
-        expense: dict = defaultdict(lambda: ZERO)
-        income: dict = defaultdict(lambda: ZERO)
-        for target, shares in ((expense, costs), (income, incomes)):
-            for share in shares:
-                key = key_of(share)
-                if key is not None:
-                    target[key] += share.amount
+    def _totals(shares: list[Share], key_of: LineKey) -> dict:
+        totals: dict = defaultdict(lambda: ZERO)
+        for share in shares:
+            for key in key_of(share):
+                totals[key] += share.amount
+        return totals
+
+    @classmethod
+    def _lines(cls, costs: list[Share], incomes: list[Share], key_of: LineKey) -> list[ReportLine]:
+        expense = cls._totals(costs, key_of)
+        income = cls._totals(incomes, key_of)
         lines = [
             ReportLine(
                 id=key[0],

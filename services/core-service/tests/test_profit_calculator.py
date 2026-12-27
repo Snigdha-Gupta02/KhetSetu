@@ -2,7 +2,7 @@ from decimal import Decimal
 from uuid import uuid4
 
 import pytest
-from app.domain.profit import BalanceCalculator, CycleInfo, FieldInfo, MoneyEntry
+from app.domain.profit import BalanceCalculator, CycleInfo, FieldInfo, MoneyEntry, Period
 from khetsetu_shared.contracts.common import GeneralCostMode, ProfitResult, Season
 
 FARMER = uuid4()
@@ -23,7 +23,7 @@ def calculator(mode=GeneralCostMode.GENERAL, cycles=(WHEAT_CYCLE, RICE_CYCLE)):
 
 
 def build(expenses, incomes, mode=GeneralCostMode.GENERAL, **filters):
-    return calculator(mode).build(FARMER, expenses, incomes, **filters)
+    return calculator(mode).build(FARMER, expenses, incomes, Period(**filters))
 
 
 def line(lines, label):
@@ -151,7 +151,7 @@ def test_year_filter_excludes_other_years():
             MoneyEntry(money("20.00"), cycle_id=WHEAT_CYCLE.id),
         ],
         [],
-        year=2026,
+        Period(year=2026),
     )
     assert report.total_expense == money("20.00")
 

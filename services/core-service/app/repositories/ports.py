@@ -7,7 +7,7 @@ from decimal import Decimal
 from typing import Protocol
 from uuid import UUID
 
-from khetsetu_shared.contracts.common import Gender, Language, Role, SocialCategory
+from khetsetu_shared.contracts.common import Gender, Language, PageRequest, Role, SocialCategory
 from khetsetu_shared.contracts.people import FarmerCreate
 
 from app.domain.login import LoginRecord, LoginState
@@ -71,7 +71,7 @@ class UserStore(LoginStore, Protocol):
         """Return the active user with this username."""
         ...
 
-    async def list_agents(self, limit: int, offset: int) -> tuple[list[UserRecord], int]:
+    async def list_agents(self, page: PageRequest) -> tuple[list[UserRecord], int]:
         """Return one page of field agents and the total."""
         ...
 
@@ -94,7 +94,7 @@ class FarmerStore(LoginStore, Protocol):
         ...
 
     async def list_farmers(
-        self, agent_id: UUID | None, limit: int, offset: int
+        self, agent_id: UUID | None, page: PageRequest
     ) -> tuple[list[FarmerRecord], int]:
         """Return one page of farmers, optionally only one agent's, and the total."""
         ...

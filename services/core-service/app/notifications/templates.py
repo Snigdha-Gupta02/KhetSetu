@@ -25,6 +25,15 @@ class SchemeNotice:
 
 
 @dataclass(frozen=True)
+class TaskNotice:
+    """The facts a field agent is told about a detail to collect."""
+
+    farmer: str
+    scheme: str
+    missing: list[str]
+
+
+@dataclass(frozen=True)
 class ReminderNotice:
     """The facts a farmer is told before a season."""
 
@@ -77,17 +86,24 @@ class NotificationTemplates:
             texts["scheme_match_body"].format(**values),
         )
 
-    def agent_task(self, language: Language, farmer: str, scheme: str, missing: list[str]) -> Text:
+    def agent_task(self, language: Language, notice: TaskNotice) -> Text:
         """Tell a field agent which detail to collect for a farmer (SCH-6)."""
         texts = self._texts[language]
-        details = SEPARATOR.join(texts.get(field, field) for field in missing)
-        values = {"farmer": farmer, "name": scheme, "missing": details}
+        details = SEPARATOR.join(texts.get(field, field) for field in notice.missing)
+        values = {"farmer": notice.farmer, "name": notice.scheme, "missing": details}
         return Text(
             texts["agent_task_title"].format(**values), texts["agent_task_body"].format(**values)
         )
 
-    def season_reminder(self, language: Language, notice: ReminderNotice, second: bool) -> Text:
-        """Give the farmer the plan for a field before a season (RMD-4, RMD-7)."""
+    def first_reminder(self, language: Language, notice: ReminderNotice) -> Text:
+        """Give the farmer the plan for a field when a season is coming (RMD-4)."""
+        return self._reminder(language, notice, "season_reminder_title")
+
+    def second_reminder(self, language: Language, notice: ReminderNotice) -> Text:
+        """Remind the farmer again in the last days before a season (RMD-7)."""
+        return self._reminder(language, notice, "season_reminder_second_title")
+
+    def _reminder(self, language: Language, notice: ReminderNotice, title_key: str) -> Text:
         texts = self._texts[language]
         values = {
             "farmer": notice.farmer,
@@ -101,8 +117,9 @@ class NotificationTemplates:
             "crops": SEPARATOR.join(notice.crops) or texts["no_suggestions"],
             "tasks": SEPARATOR.join(texts[f"task_{task}"] for task in notice.tasks),
         }
-        title = "season_reminder_second_title" if second else "season_reminder_title"
-        return Text(texts[title].format(**values), texts["season_reminder_body"].format(**values))
+        return Text(
+            texts[title_key].format(**values), texts["season_reminder_body"].format(**values)
+        )
 
     def farmer_question(self, language: Language, farmer: str, question: str) -> Text:
         """Give a field agent the question a farmer asked (ADV-4)."""

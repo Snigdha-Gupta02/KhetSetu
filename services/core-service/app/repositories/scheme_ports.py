@@ -12,12 +12,14 @@ from khetsetu_shared.contracts.common import (
     MatchResponse,
     NotificationStatus,
     NotificationType,
+    PageRequest,
     SchemeStatus,
 )
 from khetsetu_shared.contracts.notification import ReminderRead
 from khetsetu_shared.contracts.scheme import MatchRead, SchemeCreate, SchemeRules
 
 from app.domain.eligibility import Verdict
+from app.notifications.pending import PendingNotice
 
 
 class NotificationRecord(Protocol):
@@ -47,26 +49,18 @@ class SchemeRecord(Protocol):
 class NotificationStore(Protocol):
     """Storage of notifications."""
 
-    async def add_if_new(
-        self,
-        recipient_id: UUID,
-        type: NotificationType,
-        language: Language,
-        title: str,
-        body: str,
-        event_key: str,
-    ) -> NotificationRecord | None:
+    async def add_if_new(self, notice: PendingNotice) -> NotificationRecord | None:
         """Insert a notification; return None if the same event already reached the person."""
         ...
 
     async def list_for_recipient(
-        self, recipient_id: UUID, limit: int, offset: int
+        self, recipient_id: UUID, page: PageRequest
     ) -> tuple[list[NotificationRecord], int]:
         """Return one page of the person's notifications, newest first, and the total."""
         ...
 
     async def list_reminders(
-        self, agent_id: UUID | None, limit: int, offset: int
+        self, agent_id: UUID | None, page: PageRequest
     ) -> tuple[list[ReminderRead], int]:
         """Return one page of season reminders, optionally of one agent's farmers, and the total."""
         ...
@@ -94,7 +88,7 @@ class SchemeStore(Protocol):
         ...
 
     async def list_schemes(
-        self, status: SchemeStatus | None, limit: int, offset: int
+        self, status: SchemeStatus | None, page: PageRequest
     ) -> tuple[list[SchemeRecord], int]:
         """Return one page of schemes, optionally of one status, and the total."""
         ...
@@ -124,7 +118,7 @@ class MatchStore(Protocol):
         ...
 
     async def list_for_scheme(
-        self, scheme_id: UUID, agent_id: UUID | None, limit: int, offset: int
+        self, scheme_id: UUID, agent_id: UUID | None, page: PageRequest
     ) -> tuple[list[MatchRead], int]:
         """Return one page of matches, optionally of one agent's farmers, and the total."""
         ...

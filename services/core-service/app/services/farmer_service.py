@@ -71,9 +71,7 @@ class FarmerService:
         require_page_within_limit(page, self._max_page_size)
         agent_id = actor.id if actor.role == Role.AGENT else None
         async with self._unit_of_work_factory() as unit_of_work:
-            farmers, total = await unit_of_work.farmers.list_farmers(
-                agent_id, page.limit, page.offset
-            )
+            farmers, total = await unit_of_work.farmers.list_farmers(agent_id, page)
             items = [FarmerRead.model_validate(farmer) for farmer in farmers]
         return Page[FarmerRead](items=items, total=total, limit=page.limit, offset=page.offset)
 

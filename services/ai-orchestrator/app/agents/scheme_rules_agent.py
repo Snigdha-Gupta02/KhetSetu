@@ -16,8 +16,8 @@ from khetsetu_shared.contracts.scheme import (
 from khetsetu_shared.states import INDIAN_STATES
 from pydantic import BaseModel, ValidationError
 
-from app.llm.client import InvalidOutputError, LlmClient
-from app.llm.retry import structured_or_none
+from app.llm.client import LlmClient
+from app.llm.retry import structured_with_retry
 from app.prompts.library import PromptLibrary
 from app.tools.core_tools import CoreTools
 
@@ -60,9 +60,7 @@ class SchemeRulesAgent:
         """
         scheme = await self._tools.get_scheme(actor, scheme_id)
         prompt = self._prompts.prompt(Language.EN, PROMPT_NAME)
-        draft = await structured_or_none(self._llm, SchemeRulesDraft, prompt, scheme.source_text)
-        if draft is None:
-            raise InvalidOutputError("The model could not read the scheme")
+        draft = await structured_with_retry(self._llm, SchemeRulesDraft, prompt, scheme.source_text)
         return self._clean(draft)
 
     @staticmethod

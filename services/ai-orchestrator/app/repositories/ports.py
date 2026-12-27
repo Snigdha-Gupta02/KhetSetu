@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from dataclasses import dataclass
 from datetime import datetime
 from types import TracebackType
 from typing import Protocol
@@ -39,12 +40,21 @@ class LogStore(Protocol):
         ...
 
 
+@dataclass(frozen=True)
+class Exchange:
+    """A question and the answer it got."""
+
+    actor_id: UUID
+    thread_id: UUID
+    question: str
+    answer: str
+    agent: str | None
+
+
 class MessageStore(Protocol):
     """Storage of the conversation history."""
 
-    async def add_exchange(
-        self, actor_id: UUID, thread_id: UUID, question: str, answer: str, agent: str | None
-    ) -> None:
+    async def add_exchange(self, exchange: Exchange) -> None:
         """Store what the person said and what the assistant answered."""
         ...
 

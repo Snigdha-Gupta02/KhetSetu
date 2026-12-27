@@ -49,6 +49,7 @@ class FieldInfo:
     name: str
     soil: SoilType
     irrigation: IrrigationSource
+    past: Sequence[PastCycle]
 
 
 @dataclass(frozen=True)
@@ -65,36 +66,41 @@ def last_cycle(cycles: Sequence[PastCycle]) -> PastCycle | None:
     return max(cycles, key=lambda c: (c.year, SEASON_ORDER[c.season]), default=None)
 
 
-def build_plan(
-    field: FieldInfo, season: Season, crops: Sequence[CropInfo], cycles: Sequence[PastCycle]
-) -> SeasonPlan:
+def build_plan(field: FieldInfo, season: Season, crops: Sequence[CropInfo]) -> SeasonPlan:
     """Suggest crops that suit the season and soil, and the work to do before sowing.
 
     A legume after a cereal and a crop that fits rain-fed water are only ranked higher; they
     never exclude a crop.
     """
-    last = last_cycle(cycles)
+    last = last_cycle(field.past)
     suitable = [c for c in crops if season.value in c.seasons and field.soil.value in c.soils]
     ranked = sorted(suitable, key=lambda crop: _rank(crop, field, last))
-    tasks = _tasks(field, last, any(c.family.lower() in LEGUME_FAMILIES for c in ranked))
+    tasks = _tasks(field)
+    if _follows_cereal(last) and any(_is_legume(crop) for crop in ranked):
+        tasks.append(TASK_ADD_LEGUME)
     return SeasonPlan([c.name for c in ranked[:MAX_SUGGESTIONS]], tasks, last and last.crop_name)
 
 
+def _follows_cereal(last: PastCycle | None) -> bool:
+    return last is not None and last.family.lower() == CEREAL_FAMILY
+
+
+def _is_legume(crop: CropInfo) -> bool:
+    return crop.family.lower() in LEGUME_FAMILIES
+
+
 def _rank(crop: CropInfo, field: FieldInfo, last: PastCycle | None) -> tuple[int, int, str]:
-    follows_cereal = last is not None and last.family.lower() == CEREAL_FAMILY
-    rotation = 0 if follows_cereal and crop.family.lower() in LEGUME_FAMILIES else 1
+    rotation = 0 if _follows_cereal(last) and _is_legume(crop) else 1
     rainfed_misfit = int(
         field.irrigation == IrrigationSource.RAINFED and crop.water_need not in RAINFED_WATER_NEEDS
     )
     return rotation, rainfed_misfit, crop.name
 
 
-def _tasks(field: FieldInfo, last: PastCycle | None, has_legume: bool) -> list[str]:
+def _tasks(field: FieldInfo) -> list[str]:
     tasks = [TASK_PREPARE_SOIL, TASK_TEST_SOIL, TASK_ARRANGE_SEED]
     if field.irrigation == IrrigationSource.RAINFED:
         tasks.append(TASK_SAVE_WATER)
     else:
         tasks.append(TASK_CHECK_IRRIGATION)
-    if last is not None and last.family.lower() == CEREAL_FAMILY and has_legume:
-        tasks.append(TASK_ADD_LEGUME)
     return tasks

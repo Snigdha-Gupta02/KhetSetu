@@ -12,6 +12,7 @@ from app.core.clock import today_in_india
 from app.core.config import CoreSettings
 from app.core.hasher import PasswordHasher
 from app.notifications.channels import ConsoleChannel
+from app.notifications.scheme_notices import SchemeNoticeWriter
 from app.notifications.templates import NotificationTemplates
 from app.repositories.unit_of_work import DatabaseUnitOfWork, UnitOfWork
 from app.services.auth_service import AuthService
@@ -31,7 +32,7 @@ from app.services.question_service import QuestionService
 from app.services.report_service import ReportService
 from app.services.scheme_matching_service import SchemeMatchingService
 from app.services.scheme_service import SchemeService
-from app.services.season_reminder_service import SeasonReminderService
+from app.services.season_reminder_service import ReminderSchedule, SeasonReminderService
 from app.services.setting_service import SettingService
 from app.services.user_service import UserService
 
@@ -76,7 +77,7 @@ def build_container(settings: CoreSettings, database: DatabaseManager) -> Servic
     matching = SchemeMatchingService(
         unit_of_work_factory,
         notifications,
-        templates,
+        SchemeNoticeWriter(templates),
         guard,
         today_in_india,
         max_page_size,
@@ -100,23 +101,19 @@ def build_container(settings: CoreSettings, database: DatabaseManager) -> Servic
         matching=matching,
         farm_context=FarmContextService(unit_of_work_factory, guard),
         questions=QuestionService(unit_of_work_factory, notifications, templates, today_in_india),
-        daily=_build_daily_jobs(settings, unit_of_work_factory, notifications, templates, matching),
+        daily=DailyJobs(
+            _build_reminders(settings, unit_of_work_factory, notifications, templates), matching
+        ),
     )
 
 
-def _build_daily_jobs(
+def _build_reminders(
     settings: CoreSettings,
     unit_of_work_factory: Callable[[], UnitOfWork],
     notifications: NotificationService,
     templates: NotificationTemplates,
-    matching: SchemeMatchingService,
-) -> DailyJobs:
-    reminders = SeasonReminderService(
-        unit_of_work_factory,
-        notifications,
-        templates,
-        today_in_india,
-        settings.reminder_days_before,
-        settings.second_reminder_days_before,
+) -> SeasonReminderService:
+    schedule = ReminderSchedule(settings.reminder_days_before, settings.second_reminder_days_before)
+    return SeasonReminderService(
+        unit_of_work_factory, notifications, templates, today_in_india, schedule
     )
-    return DailyJobs(reminders, matching)

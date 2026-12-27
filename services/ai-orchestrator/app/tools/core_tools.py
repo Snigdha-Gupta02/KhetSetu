@@ -65,17 +65,17 @@ class CoreTools:
             if value is not None
         }
         path = f"/farmers/{farmer_id}/balance-sheet"
-        payload = await self._http.send("GET", path, actor=_as_chat(actor), params=params)
+        payload = await self._http.get(path, actor=_as_chat(actor), params=params)
         return BalanceReport.model_validate(payload)
 
     async def get_farm_context(self, actor: Actor, farmer_id: UUID) -> FarmContext:
         """Fetch a farmer's fields, soil, irrigation and crops, read only."""
-        payload = await self._http.send("GET", f"/farmers/{farmer_id}/farm-context", actor=actor)
+        payload = await self._http.get(f"/farmers/{farmer_id}/farm-context", actor=actor)
         return FarmContext.model_validate(payload)
 
     async def get_scheme(self, actor: Actor, scheme_id: UUID) -> SchemeRead:
         """Fetch a scheme with the text it was read from."""
-        payload = await self._http.send("GET", f"/schemes/{scheme_id}", actor=actor)
+        payload = await self._http.get(f"/schemes/{scheme_id}", actor=actor)
         return SchemeRead.model_validate(payload)
 
     async def create_expense(
@@ -95,14 +95,14 @@ class CoreTools:
     async def _create(
         self, path: str, model: type[ModelT], data: BaseModel, actor: Actor
     ) -> ModelT:
-        payload = await self._http.send("POST", path, actor=_as_chat(actor), body=data)
+        payload = await self._http.post(path, actor=_as_chat(actor), body=data)
         return model.model_validate(payload)
 
     async def _fetch_all(self, path: str, model: type[ModelT], actor: Actor) -> list[ModelT]:
         items: list[ModelT] = []
         for page_number in range(MAX_PAGES):
             params = {"limit": PAGE_SIZE, "offset": page_number * PAGE_SIZE}
-            payload = await self._http.send("GET", path, actor=_as_chat(actor), params=params)
+            payload = await self._http.get(path, actor=_as_chat(actor), params=params)
             page = Page[model].model_validate(payload)
             items.extend(page.items)
             if len(items) >= page.total or not page.items:

@@ -32,24 +32,35 @@ async def propose(flow, tools):
     return await flow.container.scheme_rules.propose(AGENT, tools.scheme.id)
 
 
-async def test_the_model_reads_the_scheme_text_and_code_keeps_valid_values():
-    flow, tools = build(
-        {
-            "states": ["bihar", "Atlantis"],
-            "max_land": 4.94,
-            "crops": [" Wheat ", ""],
-            "categories": ["sc", "royal"],
-            "genders": ["female"],
-            "documents": ["Aadhaar"],
-            "benefit": "Rs 6000 a year",
-        }
-    )
-    rules = await propose(flow, tools)
+MESSY_DRAFT = {
+    "states": ["bihar", "Atlantis"],
+    "max_land": 4.94,
+    "crops": [" Wheat ", ""],
+    "categories": ["sc", "royal"],
+    "genders": ["female"],
+    "documents": ["Aadhaar"],
+    "benefit": "Rs 6000 a year",
+}
+
+
+async def test_the_model_is_given_the_scheme_text():
+    flow, tools = build(MESSY_DRAFT)
+    await propose(flow, tools)
     assert flow.llm.calls[0][1] == tools.scheme.source_text
+
+
+async def test_code_drops_unknown_states_categories_and_blank_crops():
+    flow, tools = build(MESSY_DRAFT)
+    rules = await propose(flow, tools)
     assert rules.states == ["Bihar"]
-    assert rules.max_land == Decimal("4.94")
     assert rules.crops == ["Wheat"]
     assert [str(c) for c in rules.categories] == ["SC"]
+
+
+async def test_valid_values_are_kept():
+    flow, tools = build(MESSY_DRAFT)
+    rules = await propose(flow, tools)
+    assert rules.max_land == Decimal("4.94")
     assert [str(g) for g in rules.genders] == ["FEMALE"]
     assert rules.benefit == "Rs 6000 a year"
 

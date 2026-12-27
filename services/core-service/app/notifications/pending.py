@@ -15,7 +15,7 @@ class PendingNotice:
     """Who gets which text, and the key that stops it being sent twice."""
 
     recipient_id: UUID
-    type: NotificationType
+    kind: NotificationType
     language: Language
     text: Text
     event_key: str

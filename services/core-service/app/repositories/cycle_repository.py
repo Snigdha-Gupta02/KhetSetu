@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from uuid import UUID
 
+from khetsetu_shared.contracts.common import PageRequest
 from khetsetu_shared.contracts.farm import CycleCreate
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -36,12 +37,10 @@ class CycleRepository:
         return await self._session.scalar(statement)
 
     async def list_for_field(
-        self, field_id: UUID, limit: int, offset: int
+        self, field_id: UUID, page: PageRequest
     ) -> tuple[list[CropCycle], int]:
         """Return one page of the field's active crop cycles and the total."""
-        return await fetch_page(
-            self._session, CropCycle, [CropCycle.field_id == field_id], limit, offset
-        )
+        return await fetch_page(self._session, CropCycle, [CropCycle.field_id == field_id], page)
 
     async def count_active_for_field(self, field_id: UUID) -> int:
         """Count the field's active crop cycles."""
