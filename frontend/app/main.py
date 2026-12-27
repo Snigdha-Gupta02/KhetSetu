@@ -30,7 +30,7 @@ from app.views.chat_view import render_chat_view
 from app.views.entry_forms_view import render_forms_view
 from app.views.farmer_records_view import render_records_view
 from app.views.home_view import render_home_view
-from app.views.inbox_view import render_inbox_view
+from app.views.inbox_view import render_agent_inbox_view, render_inbox_view
 from app.views.login_view import render_login_view
 from app.views.my_money_view import render_my_money_view
 from app.views.schemes_view import render_schemes_view
@@ -77,12 +77,12 @@ def build_pages(role: Role | None, session: SessionManager) -> dict[str, Callabl
         pages["Forms"] = lambda: render_forms_view(agent, money)
         pages["Balance sheet"] = lambda: render_balance_sheet_view(agent, money)
         pages["Schemes"] = lambda: render_schemes_view(schemes, Role.AGENT, agent)
-        pages["Inbox"] = lambda: render_inbox_view(inbox, show_reminders=True)
+        pages["Inbox"] = lambda: render_agent_inbox_view(inbox)
     elif role == Role.FARMER:
         pages["My money"] = lambda: render_my_money_view(money)
         chat_session, chat = build_chat(api_client, session)
         pages["Ask"] = lambda: render_ask_view(chat, chat_session, inbox)
-        pages["Inbox"] = lambda: render_inbox_view(inbox, show_reminders=False)
+        pages["Inbox"] = lambda: render_inbox_view(inbox)
     return pages
 
 

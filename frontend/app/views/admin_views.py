@@ -80,7 +80,6 @@ def render_crops(controller: AdminController) -> None:
     crops = load_page(controller.list_crops)
     show_table(crops, "No crops yet")
     render_void_form(
-        "void_crop",
         "a crop",
         crops,
         lambda crop: crop.name,
@@ -106,7 +105,6 @@ def render_seasons(controller: AdminController) -> None:
     seasons = load_page(controller.list_seasons)
     show_table(seasons, "No seasons yet")
     render_void_form(
-        "void_season",
         "a season",
         seasons,
         lambda season: f"{season.name} {season.year}",

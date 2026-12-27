@@ -14,12 +14,15 @@ OPENED_KEY = "opened_notifications"
 OPEN_LABEL = "Open"
 
 
-def render_inbox_view(inbox: InboxController, show_reminders: bool) -> None:
-    """Show the notifications, and for an agent the reminders sent to their farmers."""
+def render_inbox_view(inbox: InboxController) -> None:
+    """Show the person's notifications."""
     st.header("Inbox")
-    if not show_reminders:
-        render_notifications(inbox)
-        return
+    render_notifications(inbox)
+
+
+def render_agent_inbox_view(inbox: InboxController) -> None:
+    """Show an agent's notifications and the reminders sent to their farmers."""
+    st.header("Inbox")
     inbox_tab, reminders_tab = st.tabs(["My inbox", "Reminders sent"])
     with inbox_tab:
         render_notifications(inbox)

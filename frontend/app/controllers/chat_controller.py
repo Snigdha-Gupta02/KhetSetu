@@ -51,14 +51,20 @@ class ChatController:
         self._chat_session.load_history(messages)
         return None
 
-    def answer(self, confirmed: bool) -> str | None:
-        """Answer the waiting summary; return an error message, or None on success."""
-        return self._run(
-            lambda token: self._chat_api.confirm(
-                token,
-                ConfirmRequest(thread_id=self._chat_session.thread_id(), confirmed=confirmed),
-            )
+    def confirm(self) -> str | None:
+        """Confirm the waiting summary; return an error message, or None on success."""
+        return self._respond(
+            ConfirmRequest(thread_id=self._chat_session.thread_id(), confirmed=True)
         )
+
+    def discard(self) -> str | None:
+        """Discard the waiting summary; return an error message, or None on success."""
+        return self._respond(
+            ConfirmRequest(thread_id=self._chat_session.thread_id(), confirmed=False)
+        )
+
+    def _respond(self, request: ConfirmRequest) -> str | None:
+        return self._run(lambda token: self._chat_api.confirm(token, request))
 
     def _run(self, call: Callable[[str], ChatResponse]) -> str | None:
         try:

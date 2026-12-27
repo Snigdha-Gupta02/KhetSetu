@@ -25,19 +25,19 @@ class ChatApi:
 
     def send(self, token: str, request: ChatRequest) -> ChatResponse:
         """Send a typed message."""
-        payload = self._api.call(
-            "POST", CHAT_PATH, body=request.model_dump(mode="json"), access_token=token
+        payload = self._api.post(
+            CHAT_PATH, body=request.model_dump(mode="json"), access_token=token
         )
         return ChatResponse.model_validate(payload)
 
     def confirm(self, token: str, request: ConfirmRequest) -> ChatResponse:
         """Send the answer to a summary."""
-        payload = self._api.call(
-            "POST", CONFIRM_PATH, body=request.model_dump(mode="json"), access_token=token
+        payload = self._api.post(
+            CONFIRM_PATH, body=request.model_dump(mode="json"), access_token=token
         )
         return ChatResponse.model_validate(payload)
 
     def history(self, token: str) -> list[ChatMessageRead]:
         """Fetch the person's earlier chatbot messages."""
-        payload = self._api.call("GET", HISTORY_PATH, access_token=token)
+        payload = self._api.get(HISTORY_PATH, access_token=token)
         return [ChatMessageRead.model_validate(item) for item in payload]

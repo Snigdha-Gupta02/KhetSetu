@@ -34,10 +34,17 @@ def render_chat_view(controller: ChatController, chat_session: ChatSession) -> N
 def render_answer_buttons(controller: ChatController) -> str | None:
     """Show Yes and No; return an error message if answering failed."""
     yes, no = st.columns(2)
-    for column, label, confirmed in ((yes, "Yes", True), (no, "No", False)):
-        if column.button(label, key=f"answer_{label}"):
-            error = controller.answer(confirmed)
-            if error is None:
-                st.rerun()
-            return error
-    return None
+    clicked = [
+        respond
+        for column, label, respond in (
+            (yes, "Yes", controller.confirm),
+            (no, "No", controller.discard),
+        )
+        if column.button(label, key=f"answer_{label}")
+    ]
+    if not clicked:
+        return None
+    error = clicked[0]()
+    if error is None:
+        st.rerun()
+    return error
