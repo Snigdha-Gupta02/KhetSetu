@@ -23,7 +23,7 @@ from app.core.clock import Clock
 from app.domain.enums import AgentName, ThreadStatus
 from app.domain.thread import ChatThread
 from app.prompts.library import PromptLibrary
-from app.repositories.ports import UnitOfWork
+from app.repositories.ports import Exchange, UnitOfWork
 
 logger = logging.getLogger(__name__)
 
@@ -122,13 +122,14 @@ class ChatService:
                 await unit_of_work.threads.save(self._updated(thread, result))
             await unit_of_work.logs.add_calls(thread.id, result.actor, result.calls)
             if result.failure is None and result.agent == AgentName.CHATBOT:
-                await unit_of_work.messages.add_exchange(
+                exchange = Exchange(
                     result.actor.id,
                     thread.id,
                     result.transcript[-1],
                     result.reply.message,
                     result.agent.value,
                 )
+                await unit_of_work.messages.add_exchange(exchange)
 
     @staticmethod
     def _updated(thread: ChatThread, result: ChatState) -> ChatThread:

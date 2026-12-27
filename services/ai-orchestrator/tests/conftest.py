@@ -4,7 +4,7 @@ from pathlib import Path
 import pytest
 from alembic import command
 from alembic.config import Config
-from app.container import ServiceContainer, build_services
+from app.container import Adapters, ServiceContainer, build_services
 from app.core.config import AiSettings
 from app.core.database import build_database
 from khetsetu_shared.testing import read_test_database_url
@@ -35,7 +35,7 @@ class Flow:
 def make_flow(llm: ScriptedLlm, tools: FakeTools) -> Flow:
     time = ManualTime()
     store = MemoryStore(time)
-    container = build_services(llm, tools, store.unit_of_work, build_settings(), time)
+    container = build_services(Adapters(llm, tools, store.unit_of_work), build_settings(), time)
     return Flow(container, llm, tools, store, time)
 
 

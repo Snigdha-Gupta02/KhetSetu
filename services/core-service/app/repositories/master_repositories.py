@@ -5,7 +5,7 @@ from __future__ import annotations
 import datetime as dt
 from uuid import UUID
 
-from khetsetu_shared.contracts.common import Season
+from khetsetu_shared.contracts.common import PageRequest, Season
 from khetsetu_shared.contracts.master import CropCreate, SeasonCreate
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -56,9 +56,9 @@ class CropRepository:
         statement = select(Crop).where(Crop.voided_at.is_(None)).order_by(Crop.name)
         return list((await self._session.scalars(statement)).all())
 
-    async def list_crops(self, limit: int, offset: int) -> tuple[list[Crop], int]:
+    async def list_crops(self, page: PageRequest) -> tuple[list[Crop], int]:
         """Return one page of active crops and the total."""
-        return await fetch_page(self._session, Crop, [], limit, offset)
+        return await fetch_page(self._session, Crop, [], page)
 
     async def void(self, crop_id: UUID, reason: str) -> None:
         """Void the crop."""
@@ -106,9 +106,9 @@ class SeasonRepository:
         )
         return list((await self._session.scalars(statement)).all())
 
-    async def list_seasons(self, limit: int, offset: int) -> tuple[list[SeasonCalendar], int]:
+    async def list_seasons(self, page: PageRequest) -> tuple[list[SeasonCalendar], int]:
         """Return one page of active seasons and the total."""
-        return await fetch_page(self._session, SeasonCalendar, [], limit, offset)
+        return await fetch_page(self._session, SeasonCalendar, [], page)
 
     async def void(self, season_id: UUID, reason: str) -> None:
         """Void the season entry."""

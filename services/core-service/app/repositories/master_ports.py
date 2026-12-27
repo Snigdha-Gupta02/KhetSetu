@@ -6,7 +6,7 @@ import datetime as dt
 from typing import Protocol
 from uuid import UUID
 
-from khetsetu_shared.contracts.common import Season, WaterNeed
+from khetsetu_shared.contracts.common import PageRequest, Season, WaterNeed
 from khetsetu_shared.contracts.master import CropCreate, SeasonCreate
 
 
@@ -59,7 +59,7 @@ class CropStore(Protocol):
         """Return every active crop."""
         ...
 
-    async def list_crops(self, limit: int, offset: int) -> tuple[list[MasterRecord], int]:
+    async def list_crops(self, page: PageRequest) -> tuple[list[MasterRecord], int]:
         """Return one page of crops and the total."""
         ...
 
@@ -87,7 +87,7 @@ class SeasonStore(Protocol):
         """Return active seasons that start after one date and on or before another."""
         ...
 
-    async def list_seasons(self, limit: int, offset: int) -> tuple[list[MasterRecord], int]:
+    async def list_seasons(self, page: PageRequest) -> tuple[list[MasterRecord], int]:
         """Return one page of entries and the total."""
         ...
 

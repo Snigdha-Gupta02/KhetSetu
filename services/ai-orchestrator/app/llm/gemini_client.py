@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import asyncio
 import logging
+from typing import Any
 
 import httpx
 from google.genai.errors import APIError
@@ -45,18 +46,23 @@ class GeminiClient:
         messages = [("system", system_prompt), ("human", user_text)]
         for attempt in range(self._retries + 1):
             try:
-                result = await asyncio.wait_for(runnable.ainvoke(messages), self._timeout_seconds)
-            except INVALID_OUTPUT_ERRORS as error:
-                raise InvalidOutputError("Model output did not fit the schema") from error
+                return await self._ask(runnable, messages, schema)
             except TRANSIENT_ERRORS as error:
                 logger.warning("Gemini call failed (attempt %s)", attempt + 1)
                 if attempt == self._retries:
                     raise LlmError("The model is unavailable") from error
-            else:
-                if not isinstance(result, schema):
-                    raise InvalidOutputError("Model output did not fit the schema")
-                return result
         raise LlmError("The model is unavailable")
+
+    async def _ask(
+        self, runnable: Any, messages: list[tuple[str, str]], schema: type[SchemaT]
+    ) -> SchemaT:
+        try:
+            result = await asyncio.wait_for(runnable.ainvoke(messages), self._timeout_seconds)
+        except INVALID_OUTPUT_ERRORS as error:
+            raise InvalidOutputError("Model output did not fit the schema") from error
+        if not isinstance(result, schema):
+            raise InvalidOutputError("Model output did not fit the schema")
+        return result
 
     def _provider(self) -> ChatGoogleGenerativeAI:
         if not self._api_key or not self._model_name:

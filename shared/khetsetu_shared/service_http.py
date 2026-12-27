@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import logging
 import time
+from dataclasses import dataclass
 from typing import Any
 
 import httpx
@@ -27,6 +28,15 @@ NO_CONTENT = 204
 MILLISECONDS_PER_SECOND = 1000
 
 
+@dataclass(frozen=True)
+class _Request:
+    method: str
+    path: str
+    actor: Actor | None
+    body: BaseModel | None
+    params: dict[str, Any] | None
+
+
 class ServiceHttp:
     """Sends requests to an internal service and turns failures into domain errors."""
 
@@ -38,14 +48,25 @@ class ServiceHttp:
         self._internal_api_key = internal_api_key
         self._service_name = service_name
 
-    async def send(
-        self,
-        method: str,
-        path: str,
-        actor: Actor | None = None,
-        body: BaseModel | None = None,
-        params: dict[str, Any] | None = None,
+    async def get(
+        self, path: str, *, actor: Actor | None = None, params: dict[str, Any] | None = None
     ) -> Any:
+        """Read from the service and return the decoded JSON reply."""
+        return await self._send(_Request("GET", path, actor, None, params))
+
+    async def post(
+        self, path: str, *, actor: Actor | None = None, body: BaseModel | None = None
+    ) -> Any:
+        """Send data to the service and return the decoded JSON reply."""
+        return await self._send(_Request("POST", path, actor, body, None))
+
+    async def put(
+        self, path: str, *, actor: Actor | None = None, body: BaseModel | None = None
+    ) -> Any:
+        """Replace data in the service and return the decoded JSON reply."""
+        return await self._send(_Request("PUT", path, actor, body, None))
+
+    async def _send(self, request: _Request) -> Any:
         """Send one request and return the decoded JSON reply.
 
         Raises:
@@ -53,14 +74,15 @@ class ServiceHttp:
             AppError: The matching error if the service reports one.
 
         """
+        method, path = request.method, request.path
         started = time.perf_counter()
         try:
             response = await self._http_client.request(
                 method,
                 API_PREFIX + path,
-                headers=self._build_headers(actor),
-                content=body.model_dump_json() if body is not None else None,
-                params=params,
+                headers=self._build_headers(request.actor),
+                content=request.body.model_dump_json() if request.body is not None else None,
+                params=request.params,
             )
         except httpx.HTTPError as error:
             logger.error("%s call failed: %s %s", self._service_name, method, path)

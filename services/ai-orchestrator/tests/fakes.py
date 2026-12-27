@@ -189,10 +189,10 @@ class MemoryMessages:
     def __init__(self, store: MemoryStore) -> None:
         self._store = store
 
-    async def add_exchange(self, actor_id, thread_id, question, answer, agent):
-        for role, text in (("USER", question), ("ASSISTANT", answer)):
+    async def add_exchange(self, exchange):
+        for role, text in (("USER", exchange.question), ("ASSISTANT", exchange.answer)):
             message = ChatMessageRead(role=role, text=text, created_at=self._store.clock())
-            self._store.messages.append((actor_id, message))
+            self._store.messages.append((exchange.actor_id, message))
 
     async def recent(self, actor_id, limit):
         mine = [message for owner, message in self._store.messages if owner == actor_id]

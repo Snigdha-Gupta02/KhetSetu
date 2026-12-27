@@ -65,9 +65,7 @@ class ExpenseService:
         require_page_within_limit(page, self._max_page_size)
         async with self._unit_of_work_factory() as unit_of_work:
             await self._guard.load_for_view(unit_of_work, actor, farmer_id)
-            expenses, total = await unit_of_work.expenses.list_for_farmer(
-                farmer_id, page.limit, page.offset
-            )
+            expenses, total = await unit_of_work.expenses.list_for_farmer(farmer_id, page)
             items = [ExpenseRead.model_validate(expense) for expense in expenses]
         return Page[ExpenseRead](items=items, total=total, limit=page.limit, offset=page.offset)
 

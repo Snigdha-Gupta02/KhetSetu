@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from uuid import UUID
 
-from khetsetu_shared.contracts.common import Role
+from khetsetu_shared.contracts.common import PageRequest, Role
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -44,9 +44,9 @@ class UserRepository:
         statement = select(User).where(User.username == username, User.voided_at.is_(None))
         return await self._session.scalar(statement)
 
-    async def list_agents(self, limit: int, offset: int) -> tuple[list[User], int]:
+    async def list_agents(self, page: PageRequest) -> tuple[list[User], int]:
         """Return one page of active field agents and the total count."""
-        return await fetch_page(self._session, User, [User.role == Role.AGENT], limit, offset)
+        return await fetch_page(self._session, User, [User.role == Role.AGENT], page)
 
     async def find_login_record(self, identifier: str) -> LoginRecord | None:
         """Return the login data of an active user."""

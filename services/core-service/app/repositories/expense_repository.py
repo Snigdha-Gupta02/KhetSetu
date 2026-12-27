@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from uuid import UUID
 
+from khetsetu_shared.contracts.common import PageRequest
 from khetsetu_shared.contracts.farm import ExpenseCreate
 from sqlalchemy import ColumnElement, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -39,12 +40,10 @@ class ExpenseRepository:
         return await self._session.scalar(statement)
 
     async def list_for_farmer(
-        self, farmer_id: UUID, limit: int, offset: int
+        self, farmer_id: UUID, page: PageRequest
     ) -> tuple[list[Expense], int]:
         """Return one page of the farmer's active expenses and the total."""
-        return await fetch_page(
-            self._session, Expense, [Expense.farmer_id == farmer_id], limit, offset
-        )
+        return await fetch_page(self._session, Expense, [Expense.farmer_id == farmer_id], page)
 
     async def has_duplicate(self, farmer_id: UUID, data: ExpenseCreate) -> bool:
         """Return True if an active expense has the same farmer, category, amount and date."""

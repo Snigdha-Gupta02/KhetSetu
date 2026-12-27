@@ -17,8 +17,9 @@ from app.agents.entry_draft import FarmAnswer
 from app.agents.language import detect_language
 from app.agents.state import ChatState, Reply
 from app.domain.enums import AgentName
-from app.llm.client import LlmClient
-from app.llm.retry import structured_or_none
+from app.domain.thread import AgentCall
+from app.llm.client import InvalidOutputError, LlmClient
+from app.llm.retry import structured_with_retry
 from app.prompts.library import PromptLibrary
 from app.tools import core_tools
 
@@ -62,18 +63,21 @@ class ChatbotAgent(ChatAgent):
         tools: list[str] = []
         try:
             context = await self._context(state.actor, tools)
-            farm_answer = await structured_or_none(
+            farm_answer = await structured_with_retry(
                 self._llm,
                 FarmAnswer,
                 self._prompts.prompt(language, "chatbot"),
                 self._user_text(state, question, context),
             )
+        except InvalidOutputError:
+            return self._reply(language, "chatbot_failed", self._call(RESULT_INVALID_OUTPUT, tools))
         except AppError as error:
             return self._failed(error, tools)
-        if farm_answer is None or (farm_answer.on_topic and not farm_answer.answer.strip()):
-            return self._reply(language, "chatbot_failed", RESULT_INVALID_OUTPUT, tools)
+        if farm_answer.on_topic and not farm_answer.answer.strip():
+            return self._reply(language, "chatbot_failed", self._call(RESULT_INVALID_OUTPUT, tools))
         if not farm_answer.on_topic:
-            return self._reply(language, "off_topic", RESULT_OFF_TOPIC, tools, ChatOutcome.REFUSED)
+            call = self._call(RESULT_OFF_TOPIC, tools)
+            return self._reply(language, "off_topic", call, ChatOutcome.REFUSED)
         text = self._with_safety_note(language, question, farm_answer)
         return {
             "language": language,
@@ -129,8 +133,7 @@ class ChatbotAgent(ChatAgent):
         self,
         language: Language,
         key: str,
-        result: str,
-        tools: list[str],
+        call: AgentCall,
         outcome: ChatOutcome = ChatOutcome.REPLY,
     ) -> dict[str, Any]:
         message = self._prompts.message(language, key)
@@ -138,5 +141,5 @@ class ChatbotAgent(ChatAgent):
             "language": language,
             "agent": self.agent_name,
             "reply": Reply(outcome=outcome, message=message),
-            "calls": [self._call(result, tools)],
+            "calls": [call],
         }

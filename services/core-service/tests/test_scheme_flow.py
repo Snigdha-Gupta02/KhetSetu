@@ -2,6 +2,8 @@ from datetime import date, timedelta
 
 import pytest
 from app.notifications.channels import NotificationChannel
+from app.notifications.pending import PendingNotice
+from app.notifications.templates import Text
 from app.services.notification_service import NotificationService
 from khetsetu_shared.contracts.common import (
     MatchResponse,
@@ -196,7 +198,13 @@ async def test_every_channel_gets_a_new_notification_once_and_a_broken_one_does_
     recorder = RecordingChannel()
     channels: list[NotificationChannel] = [BrokenChannel(), recorder]
     service = NotificationService(lambda: DatabaseUnitOfWork(database), channels, 50)
-    args = (world.farmer.id, NotificationType.SEASON_REMINDER, "EN", "Sow", "Sow wheat", "key-1")
-    assert await service.send(*args) is True
-    assert await service.send(*args) is False
+    notice = PendingNotice(
+        world.farmer.id,
+        NotificationType.SEASON_REMINDER,
+        "EN",
+        Text("Sow", "Sow wheat"),
+        "key-1",
+    )
+    assert await service.send(notice) is True
+    assert await service.send(notice) is False
     assert len(recorder.delivered) == 1

@@ -30,17 +30,12 @@ class ChatAgent:
         self._prompts = prompts
 
     def _question(
-        self,
-        state: ChatState,
-        key: str,
-        values: dict[str, str],
-        result: str,
-        tools: list[str],
+        self, state: ChatState, key: str, values: dict[str, str], call: AgentCall
     ) -> dict[str, Any]:
         message = self._prompts.message(state.language, key, **values)
         return {
             "reply": Reply(outcome=ChatOutcome.QUESTION, message=message),
-            "calls": [self._call(result, tools)],
+            "calls": [call],
         }
 
     def _needs_answer(
@@ -48,7 +43,7 @@ class ChatAgent:
     ) -> dict[str, Any]:
         values = dict(needed.values)
         values["kind"] = self._prompts.kind_label(state.language, values["kind"])
-        return self._question(state, needed.key, values, RESULT_QUESTION, tools)
+        return self._question(state, needed.key, values, self._call(RESULT_QUESTION, tools))
 
     def _failed(self, error: AppError, tools: list[str]) -> dict[str, Any]:
         logger.warning("%s stopped: %s", self.agent_name.value, error.code)

@@ -8,7 +8,7 @@ from uuid import UUID
 from khetsetu_shared.contracts.common import Actor, GeneralCostMode, Season
 from khetsetu_shared.contracts.report import BalanceReport
 
-from app.domain.profit import BalanceCalculator, CycleInfo, FieldInfo, MoneyEntry
+from app.domain.profit import BalanceCalculator, CycleInfo, FieldInfo, MoneyEntry, Period
 from app.repositories.unit_of_work import UnitOfWork
 from app.services.farmer_access import FarmerAccessGuard
 from app.services.setting_service import GENERAL_COST_KEY
@@ -52,6 +52,5 @@ class ReportService:
             farmer_id,
             [MoneyEntry(e.amount, e.cycle_id, e.field_id) for e in expenses],
             [MoneyEntry(i.amount, i.cycle_id, None, i.crop_id) for i in incomes],
-            season,
-            year,
+            Period(season, year),
         )

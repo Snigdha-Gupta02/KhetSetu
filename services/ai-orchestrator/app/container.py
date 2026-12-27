@@ -51,17 +51,25 @@ def build_container(
     core_http = ServiceHttp(
         http_client, settings.internal_api_key.get_secret_value(), "Core service"
     )
-    return build_services(llm, CoreTools(core_http), lambda: DatabaseUnitOfWork(database), settings)
+    adapters = Adapters(llm, CoreTools(core_http), lambda: DatabaseUnitOfWork(database))
+    return build_services(adapters, settings)
+
+
+@dataclass(frozen=True)
+class Adapters:
+    """What the service talks to: the model, the core service and the database."""
+
+    llm: LlmClient
+    tools: CoreTools
+    unit_of_work_factory: Callable[[], UnitOfWork]
 
 
 def build_services(
-    llm: LlmClient,
-    tools: CoreTools,
-    unit_of_work_factory: Callable[[], UnitOfWork],
-    settings: AiSettings,
-    clock: Clock = now_in_india,
+    adapters: Adapters, settings: AiSettings, clock: Clock = now_in_india
 ) -> ServiceContainer:
     """Wire the agents and services around a model, tools and storage."""
+    llm, tools = adapters.llm, adapters.tools
+    unit_of_work_factory = adapters.unit_of_work_factory
     prompts = PromptLibrary()
     handlers = build_entry_handlers(tools)
     data_entry = DataEntryAgent(llm, handlers, prompts, lambda: clock().date())

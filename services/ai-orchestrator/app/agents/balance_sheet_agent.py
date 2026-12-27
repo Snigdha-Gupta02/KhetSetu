@@ -15,8 +15,8 @@ from app.agents.entry_draft import BalanceQuestion
 from app.agents.name_resolver import NeedsAnswer, pick_by_name
 from app.agents.state import ChatState, Reply
 from app.domain.enums import AgentName
-from app.llm.client import LlmClient
-from app.llm.retry import structured_or_none
+from app.llm.client import InvalidOutputError, LlmClient
+from app.llm.retry import structured_with_retry
 from app.prompts.library import PromptLibrary
 from app.tools import core_tools
 from app.tools.core_tools import CoreTools
@@ -43,16 +43,18 @@ class BalanceSheetAgent(ChatAgent):
         """Read the question, fetch the report and word the answer."""
         system_prompt = self._prompts.prompt(state.language, "balance")
         try:
-            asked = await structured_or_none(
+            asked = await structured_with_retry(
                 self._llm, BalanceQuestion, system_prompt, LINE_SEPARATOR.join(state.transcript)
             )
+        except InvalidOutputError:
+            return self._question(state, "ask_rephrase", {}, self._call(RESULT_INVALID_OUTPUT, []))
         except AppError as error:
             return self._failed(error, [])
-        if asked is None:
-            return self._question(state, "ask_rephrase", {}, RESULT_INVALID_OUTPUT, [])
         if not asked.farmer_name:
             label = self._prompts.field_label(state.language, "farmer_name")
-            return self._question(state, "ask_missing", {"field": label}, RESULT_QUESTION, [])
+            return self._question(
+                state, "ask_missing", {"field": label}, self._call(RESULT_QUESTION, [])
+            )
         return await self._report_answer(state, asked)
 
     async def _report_answer(self, state: ChatState, asked: BalanceQuestion) -> dict[str, Any]:
@@ -61,7 +63,9 @@ class BalanceSheetAgent(ChatAgent):
             season = Season(asked.season.strip().upper()) if asked.season else None
         except ValueError:
             label = self._prompts.field_label(state.language, "season")
-            return self._question(state, "ask_invalid", {"fields": label}, RESULT_QUESTION, [])
+            return self._question(
+                state, "ask_invalid", {"fields": label}, self._call(RESULT_QUESTION, [])
+            )
         try:
             farmers = await self._tools.list_farmers(state.actor)
             farmer_id = pick_by_name(

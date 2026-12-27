@@ -58,9 +58,7 @@ class CycleService:
         require_page_within_limit(page, self._max_page_size)
         async with self._unit_of_work_factory() as unit_of_work:
             await self._loader.field_for_view(unit_of_work, actor, field_id)
-            cycles, total = await unit_of_work.cycles.list_for_field(
-                field_id, page.limit, page.offset
-            )
+            cycles, total = await unit_of_work.cycles.list_for_field(field_id, page)
             items = [CycleRead.model_validate(cycle) for cycle in cycles]
         return Page[CycleRead](items=items, total=total, limit=page.limit, offset=page.offset)
 

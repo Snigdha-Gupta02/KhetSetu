@@ -9,6 +9,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.chat_models import MessageRow
+from app.repositories.ports import Exchange
 
 
 class MessageRepository:
@@ -18,21 +19,22 @@ class MessageRepository:
         """Use the session of the current unit of work."""
         self._session = session
 
-    async def add_exchange(
-        self, actor_id: UUID, thread_id: UUID, question: str, answer: str, agent: str | None
-    ) -> None:
+    async def add_exchange(self, exchange: Exchange) -> None:
         """Store what the person said and what the assistant answered."""
         self._session.add_all(
             [
                 MessageRow(
-                    actor_id=actor_id, thread_id=thread_id, role=MessageRole.USER, text=question
+                    actor_id=exchange.actor_id,
+                    thread_id=exchange.thread_id,
+                    role=MessageRole.USER,
+                    text=exchange.question,
                 ),
                 MessageRow(
-                    actor_id=actor_id,
-                    thread_id=thread_id,
+                    actor_id=exchange.actor_id,
+                    thread_id=exchange.thread_id,
                     role=MessageRole.ASSISTANT,
-                    agent=agent,
-                    text=answer,
+                    agent=exchange.agent,
+                    text=exchange.answer,
                 ),
             ]
         )

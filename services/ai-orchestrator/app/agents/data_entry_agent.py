@@ -16,8 +16,8 @@ from app.agents.entry_kinds import EntryHandler
 from app.agents.name_resolver import NeedsAnswer
 from app.agents.state import ChatState, Reply
 from app.domain.enums import AgentName, EntryKind
-from app.llm.client import LlmClient
-from app.llm.retry import structured_or_none
+from app.llm.client import InvalidOutputError, LlmClient
+from app.llm.retry import structured_with_retry
 from app.prompts.library import PromptLibrary
 
 LINE_SEPARATOR = "\n"
@@ -48,20 +48,22 @@ class DataEntryAgent(ChatAgent):
             state.language, "extract", today=self._today().isoformat()
         )
         try:
-            draft = await structured_or_none(
+            draft = await structured_with_retry(
                 self._llm, EntryDraft, system_prompt, LINE_SEPARATOR.join(state.transcript)
             )
+        except InvalidOutputError:
+            return self._question(state, "ask_rephrase", {}, self._call(RESULT_INVALID_OUTPUT, []))
         except AppError as error:
             return self._failed(error, [])
-        if draft is None:
-            return self._question(state, "ask_rephrase", {}, RESULT_INVALID_OUTPUT, [])
         handler = self._handler_for(draft)
         if handler is None:
-            return self._question(state, "ask_rephrase", {}, RESULT_QUESTION, [])
+            return self._question(state, "ask_rephrase", {}, self._call(RESULT_QUESTION, []))
         missing = next((name for name in handler.required if not getattr(draft, name)), None)
         if missing is not None:
             label = self._prompts.field_label(state.language, missing)
-            return self._question(state, "ask_missing", {"field": label}, RESULT_QUESTION, [])
+            return self._question(
+                state, "ask_missing", {"field": label}, self._call(RESULT_QUESTION, [])
+            )
         return {"entry": draft}
 
     async def resolve(self, state: ChatState) -> dict[str, Any]:
@@ -76,7 +78,7 @@ class DataEntryAgent(ChatAgent):
         except ValidationError as error:
             fields = self._invalid_fields(state, error)
             key, values = ("ask_invalid", {"fields": fields}) if fields else ("ask_rephrase", {})
-            return self._question(state, key, values, RESULT_QUESTION, used_tools)
+            return self._question(state, key, values, self._call(RESULT_QUESTION, used_tools))
         except AppError as error:
             return self._failed(error, used_tools)
         message = self._prompts.message(

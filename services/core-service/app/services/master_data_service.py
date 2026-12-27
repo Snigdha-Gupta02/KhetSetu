@@ -40,7 +40,7 @@ class CropService:
         require_role(actor, Role.ADMIN, Role.AGENT)
         require_page_within_limit(page, self._max_page_size)
         async with self._unit_of_work_factory() as unit_of_work:
-            crops, total = await unit_of_work.crops.list_crops(page.limit, page.offset)
+            crops, total = await unit_of_work.crops.list_crops(page)
             items = [CropRead.model_validate(crop) for crop in crops]
         return Page[CropRead](items=items, total=total, limit=page.limit, offset=page.offset)
 
@@ -78,7 +78,7 @@ class SeasonService:
         require_role(actor, Role.ADMIN, Role.AGENT)
         require_page_within_limit(page, self._max_page_size)
         async with self._unit_of_work_factory() as unit_of_work:
-            seasons, total = await unit_of_work.seasons.list_seasons(page.limit, page.offset)
+            seasons, total = await unit_of_work.seasons.list_seasons(page)
             items = [SeasonRead.model_validate(season) for season in seasons]
         return Page[SeasonRead](items=items, total=total, limit=page.limit, offset=page.offset)
 

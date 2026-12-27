@@ -5,7 +5,7 @@ import pytest
 from app.core.clock import today_in_india
 from app.notifications.templates import NotificationTemplates
 from app.repositories.unit_of_work import DatabaseUnitOfWork
-from app.services.season_reminder_service import SeasonReminderService
+from app.services.season_reminder_service import ReminderSchedule, SeasonReminderService
 from khetsetu_shared.contracts.common import NotificationType, PageRequest, Season
 from khetsetu_shared.contracts.master import SeasonCreate
 from khetsetu_shared.contracts.people import FarmerCreate
@@ -43,8 +43,7 @@ def service_on(world, database, day_offset):
         world.container.notifications,
         NotificationTemplates(),
         lambda: TODAY + timedelta(days=day_offset),
-        30,
-        7,
+        ReminderSchedule(30, 7),
     )
 
 

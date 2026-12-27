@@ -4,7 +4,7 @@ from uuid import uuid4
 import pytest
 from app.domain.login import LoginState
 from app.repositories.unit_of_work import DatabaseUnitOfWork
-from khetsetu_shared.contracts.common import Role
+from khetsetu_shared.contracts.common import PageRequest, Role
 from khetsetu_shared.errors import ConflictError
 
 from tests.farmer_data import PROFILE
@@ -39,8 +39,8 @@ async def test_list_agents_pages_and_excludes_admins(database):
         for index in range(3):
             await add_agent(uow, f"agent{index}")
         await uow.users.add_user("boss", "hash", Role.ADMIN, None)
-        items, total = await uow.users.list_agents(limit=2, offset=0)
-        rest, _ = await uow.users.list_agents(limit=2, offset=2)
+        items, total = await uow.users.list_agents(PageRequest(limit=2, offset=0))
+        rest, _ = await uow.users.list_agents(PageRequest(limit=2, offset=2))
     assert (len(items), total, len(rest)) == (2, 3, 1)
 
 
@@ -61,9 +61,11 @@ async def test_farmer_add_find_and_filter_by_agent(database):
         second = await add_agent(uow, "a2")
         farmer = await uow.farmers.add_farmer(PROFILE, "pinhash", first.id, first.id)
         assert (await uow.farmers.find_by_phone("9876543210")).id == farmer.id
-        own, own_total = await uow.farmers.list_farmers(first.id, 10, 0)
-        other, other_total = await uow.farmers.list_farmers(second.id, 10, 0)
-        everyone, _ = await uow.farmers.list_farmers(None, 10, 0)
+        own, own_total = await uow.farmers.list_farmers(first.id, PageRequest(limit=10, offset=0))
+        other, other_total = await uow.farmers.list_farmers(
+            second.id, PageRequest(limit=10, offset=0)
+        )
+        everyone, _ = await uow.farmers.list_farmers(None, PageRequest(limit=10, offset=0))
     assert (own_total, other_total, len(own), len(other), len(everyone)) == (1, 0, 1, 0, 1)
 
 
