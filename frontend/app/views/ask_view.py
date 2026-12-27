@@ -11,6 +11,7 @@ from app.controllers.chat_controller import ChatController
 from app.controllers.inbox_controller import InboxController
 from app.core.chat_session import ChatSession
 from app.views.form_helpers import report
+from app.views.voice_input import play_spoken_reply, render_voice_input
 
 PLACEHOLDER = "Ask about your crops, soil or water, in English or हिन्दी"
 ASK_AGENT_LABEL = "Ask my field agent"
@@ -25,11 +26,14 @@ def render_ask_view(
         st.error(error)
     for speaker, text in chat_session.history():
         st.chat_message(speaker).write(text)
+    play_spoken_reply(chat_session)
     if message := st.chat_input(PLACEHOLDER, max_chars=MAX_MESSAGE_LENGTH):
         with st.spinner("Thinking"):
             error = chat.send_message(message, Language.EN)
         if error is None:
             st.rerun()
+        st.error(error)
+    if error := render_voice_input(chat, chat_session, Language.EN):
         st.error(error)
     question = chat_session.last_question()
     if question and st.button(ASK_AGENT_LABEL, key="ask_agent"):

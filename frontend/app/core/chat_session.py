@@ -7,6 +7,7 @@ from typing import Any
 from uuid import UUID
 
 from khetsetu_shared.contracts.chat import ChatMessageRead, ChatOutcome, ChatResponse, MessageRole
+from khetsetu_shared.contracts.voice import AudioClip
 
 from app.core.session_manager import CHAT_PREFIX
 
@@ -14,6 +15,8 @@ HISTORY_KEY = f"{CHAT_PREFIX}history"
 THREAD_KEY = f"{CHAT_PREFIX}thread_id"
 WAITING_KEY = f"{CHAT_PREFIX}waiting"
 LOADED_KEY = f"{CHAT_PREFIX}history_loaded"
+SPEECH_KEY = f"{CHAT_PREFIX}speech"
+VOICE_RECORDER_KEY = f"{CHAT_PREFIX}voice_recorder"
 USER = "user"
 ASSISTANT = "assistant"
 _SPEAKERS = {MessageRole.USER: USER, MessageRole.ASSISTANT: ASSISTANT}
@@ -47,6 +50,22 @@ class ChatSession:
         self.history().append((ASSISTANT, response.message))
         self._storage[THREAD_KEY] = response.thread_id
         self._storage[WAITING_KEY] = response.outcome == ChatOutcome.CONFIRMATION
+
+    def set_speech(self, speech: AudioClip | None) -> None:
+        """Keep the spoken reply until it has been played."""
+        self._storage[SPEECH_KEY] = speech
+
+    def take_speech(self) -> AudioClip | None:
+        """Return the spoken reply once; it is not returned again."""
+        return self._storage.pop(SPEECH_KEY, None)
+
+    def recorder_key(self) -> str:
+        """Return the key of the current recorder; a new key gives an empty recorder."""
+        return f"{VOICE_RECORDER_KEY}_{self._storage.get(VOICE_RECORDER_KEY, 0)}"
+
+    def reset_recorder(self) -> None:
+        """Clear the recording that was just sent."""
+        self._storage[VOICE_RECORDER_KEY] = self._storage.get(VOICE_RECORDER_KEY, 0) + 1
 
     def stop_waiting(self) -> None:
         """Forget a summary that can no longer be answered."""

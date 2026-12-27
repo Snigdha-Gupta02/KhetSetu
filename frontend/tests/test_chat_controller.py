@@ -106,3 +106,63 @@ def test_logging_out_forgets_the_conversation():
     controller.send_message("x", Language.EN)
     session.clear()
     assert storage == {}
+
+
+VOICE_REPLY = {
+    "transcript": "When should I sow wheat?",
+    "reply": reply("REPLY", "Sow wheat in November."),
+    "speech": {"data": "UklGRnNwZWVjaA==", "mime_type": "audio/wav"},
+}
+
+
+def test_a_recording_shows_what_was_heard_and_the_reply_and_keeps_the_speech_to_play():
+    controller, chat, _, _ = build(lambda _: httpx.Response(200, json=VOICE_REPLY))
+    assert controller.send_voice(b"RIFFwave", Language.EN) is None
+    assert chat.history() == [
+        (USER, "When should I sow wheat?"),
+        (ASSISTANT, "Sow wheat in November."),
+    ]
+    assert chat.take_speech().to_bytes() == b"RIFFspeech"
+    assert chat.take_speech() is None
+
+
+def test_a_reply_without_speech_leaves_nothing_to_play():
+    body = {**VOICE_REPLY, "speech": None}
+    controller, chat, _, _ = build(lambda _: httpx.Response(200, json=body))
+    controller.send_voice(b"RIFFwave", Language.EN)
+    assert chat.take_speech() is None
+
+
+def test_a_recording_is_sent_as_wav_text_to_the_voice_route():
+    seen = {}
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        seen["path"] = request.url.path
+        seen["body"] = request.read()
+        return httpx.Response(200, json=VOICE_REPLY)
+
+    controller, _, _, _ = build(handler)
+    controller.send_voice(b"RIFFwave", Language.HI)
+    assert seen["path"] == "/api/v1/chat/voice"
+    assert b'"audio/wav"' in seen["body"] and b'"HI"' in seen["body"]
+
+
+def test_a_recording_that_is_too_long_never_reaches_the_gateway():
+    calls = []
+    controller, chat, _, _ = build(lambda request: calls.append(request))
+    assert "too long" in controller.send_voice(b"a" * 700_000, Language.EN)
+    assert calls == [] and chat.history() == []
+
+
+def test_a_gateway_error_is_shown_and_nothing_is_added_to_the_conversation():
+    body = {"error": {"code": "ASSISTANT_UNAVAILABLE", "message": "Not set up yet."}}
+    controller, chat, _, _ = build(lambda _: httpx.Response(503, json=body))
+    assert controller.send_voice(b"RIFFwave", Language.EN) == "Not set up yet."
+    assert chat.history() == []
+
+
+def test_the_recorder_gets_a_new_key_after_each_recording():
+    _, chat, _, _ = build(lambda _: httpx.Response(200, json=VOICE_REPLY))
+    first = chat.recorder_key()
+    chat.reset_recorder()
+    assert chat.recorder_key() != first
