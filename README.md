@@ -26,7 +26,9 @@ pip install -e shared
 copy .env.example .env
 ```
 
-Fill `.env` (database URLs, `JWT_SECRET`, `INTERNAL_API_KEY`, service URLs (`CORE_SERVICE_URL`, `AI_SERVICE_URL`), `GEMINI_API_KEY`, `GEMINI_MODEL`, `ADMIN_USERNAME`, `ADMIN_PASSWORD`). Create two empty databases, one for the app and one for tests.
+Fill `.env` (database URLs, `JWT_SECRET`, `INTERNAL_API_KEY`, service URLs (`CORE_SERVICE_URL`, `AI_SERVICE_URL`), `GEMINI_API_KEY`, `GEMINI_MODEL`, `GEMINI_TTS_MODEL`, `ADMIN_USERNAME`, `ADMIN_PASSWORD`). Create two empty databases, one for the app and one for tests.
+
+Voice: the chatbot can take a spoken question (recorded in the browser) and speak the reply. `GEMINI_TTS_MODEL` must name a Gemini text-to-speech model (its name contains `-tts`). Leave it empty and spoken replies are skipped; text replies still work.
 
 ```
 cd services/core-service
@@ -44,6 +46,15 @@ python -m uvicorn app.main:create_app --factory --port 8000
 cd frontend
 python -m streamlit run app/main.py
 ```
+
+## Daily jobs
+
+```
+cd services/core-service
+python -m app.cli.run_daily
+```
+
+Sends season reminders (30 days and 7 days before a season, set by `REMINDER_DAYS_BEFORE` and `SECOND_REMINDER_DAYS_BEFORE`) and checks farmers against live schemes. Run it once a day from Windows Task Scheduler or cron. Running it again sends nothing twice.
 
 ## Checks
 

@@ -31,9 +31,9 @@ class FakeUserRepository:
     async def find_by_id(self, user_id):
         return self._users.get(user_id)
 
-    async def list_agents(self, limit, offset):
+    async def list_agents(self, page):
         agents = [u for u in self._users.values() if u.role == Role.AGENT]
-        return agents[offset : offset + limit], len(agents)
+        return agents[page.offset : page.offset + page.limit], len(agents)
 
     async def find_login_record(self, username):
         user = await self.find_by_username(username)
@@ -76,9 +76,9 @@ class FakeFarmerRepository:
     async def find_by_phone(self, phone):
         return next((f for f in self._farmers.values() if f.phone == phone), None)
 
-    async def list_farmers(self, agent_id, limit, offset):
+    async def list_farmers(self, agent_id, page):
         farmers = [f for f in self._farmers.values() if agent_id in (None, f.agent_id)]
-        return farmers[offset : offset + limit], len(farmers)
+        return farmers[page.offset : page.offset + page.limit], len(farmers)
 
     async def update_agent(self, farmer_id, agent_id):
         self._farmers[farmer_id].agent_id = agent_id

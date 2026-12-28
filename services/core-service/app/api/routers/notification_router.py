@@ -6,7 +6,7 @@ from uuid import UUID
 
 from fastapi import APIRouter
 from khetsetu_shared.contracts.common import Page
-from khetsetu_shared.contracts.notification import NotificationRead, UnreadCount
+from khetsetu_shared.contracts.notification import NotificationRead, ReminderRead, UnreadCount
 
 from app.api.dependencies import ActorDep, ContainerDep, PageDep
 
@@ -19,6 +19,16 @@ async def list_notifications(
 ) -> Page[NotificationRead]:
     """List the caller's own notifications, newest first."""
     return await container.notifications.list_notifications(actor, page)
+
+
+@router.get(
+    "/reminders", response_model=Page[ReminderRead], summary="Season reminders sent to my farmers"
+)
+async def list_reminders(
+    actor: ActorDep, page: PageDep, container: ContainerDep
+) -> Page[ReminderRead]:
+    """List the season reminders sent to the caller's farmers."""
+    return await container.notifications.list_reminders(actor, page)
 
 
 @router.get("/unread-count", response_model=UnreadCount, summary="Count unread notifications")

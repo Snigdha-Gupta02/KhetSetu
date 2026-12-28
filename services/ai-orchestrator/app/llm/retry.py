@@ -7,18 +7,19 @@ from app.llm.client import InvalidOutputError, LlmClient, SchemaT
 INVALID_OUTPUT_ATTEMPTS = 2
 
 
-async def structured_or_none(
+async def structured_with_retry(
     llm: LlmClient, schema: type[SchemaT], system_prompt: str, user_text: str
-) -> SchemaT | None:
-    """Ask twice at most; return None if both answers are unusable.
+) -> SchemaT:
+    """Ask twice at most when the answer does not fit the schema.
 
     Raises:
+        InvalidOutputError: If both answers are unusable.
         LlmError: If the provider fails.
 
     """
-    for _ in range(INVALID_OUTPUT_ATTEMPTS):
+    for _ in range(INVALID_OUTPUT_ATTEMPTS - 1):
         try:
             return await llm.structured(schema, system_prompt, user_text)
         except InvalidOutputError:
             continue
-    return None
+    return await llm.structured(schema, system_prompt, user_text)

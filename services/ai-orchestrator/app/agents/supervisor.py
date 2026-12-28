@@ -6,15 +6,16 @@ import logging
 from typing import Any
 
 from khetsetu_shared.contracts.chat import ChatOutcome
+from khetsetu_shared.contracts.common import Role
 from khetsetu_shared.errors import AppError
 
 from app.agents.entry_draft import IntentResult
-from app.agents.routing import AGENT_NODES, DATA_ENTRY_NODE, INTENT_AGENT, ROLE_AGENTS
+from app.agents.routing import AGENT_NODES, CHATBOT_NODE, DATA_ENTRY_NODE, INTENT_AGENT, ROLE_AGENTS
 from app.agents.state import ChatState, Reply
 from app.domain.enums import AgentName, Intent
 from app.domain.thread import AgentCall
-from app.llm.client import LlmClient
-from app.llm.retry import structured_or_none
+from app.llm.client import InvalidOutputError, LlmClient
+from app.llm.retry import structured_with_retry
 from app.prompts.library import PromptLibrary
 
 logger = logging.getLogger(__name__)
@@ -37,13 +38,15 @@ class Supervisor:
         """Ask the model what the message is about."""
         system_prompt = self._prompts.prompt(state.language, "classify")
         try:
-            result = await structured_or_none(
+            result = await structured_with_retry(
                 self._llm, IntentResult, system_prompt, LINE_SEPARATOR.join(state.transcript)
             )
+            intent = _parse_intent(result)
+        except InvalidOutputError:
+            intent = Intent.OTHER
         except AppError as error:
             logger.warning("Classification failed: %s", error.code)
             return {"failure": error, "calls": [self._call(f"ERROR_{error.code}")]}
-        intent = _parse_intent(result)
         agent = INTENT_AGENT[intent]
         return {"intent": intent, "agent": agent, "calls": [self._call(intent.value)]}
 
@@ -60,7 +63,9 @@ class Supervisor:
 
     @staticmethod
     def next_after_start(state: ChatState) -> str:
-        """Continue an open question with the same agent; otherwise classify."""
+        """Send farmers straight to the chatbot, continue an open question, or classify."""
+        if state.actor.role == Role.FARMER:
+            return CHATBOT_NODE
         if state.is_continuing:
             return AGENT_NODES.get(state.agent, DATA_ENTRY_NODE)
         return CLASSIFY_NODE
@@ -79,8 +84,8 @@ class Supervisor:
         return AgentCall(agent=AgentName.SUPERVISOR.value, tools=[], result=result)
 
 
-def _parse_intent(result: IntentResult | None) -> Intent:
+def _parse_intent(result: IntentResult) -> Intent:
     try:
-        return Intent(result.intent.strip().upper()) if result else Intent.OTHER
+        return Intent(result.intent.strip().upper())
     except ValueError:
         return Intent.OTHER

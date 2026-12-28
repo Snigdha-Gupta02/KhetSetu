@@ -22,6 +22,8 @@ from khetsetu_shared.request_context import REQUEST_ID_HEADER, accept_request_id
         (errors.CapacityError("x"), HTTPStatus.SERVICE_UNAVAILABLE),
         (errors.DatabaseError("x"), HTTPStatus.INTERNAL_SERVER_ERROR),
         (errors.UpstreamServiceError("x"), HTTPStatus.BAD_GATEWAY),
+        (errors.LlmError("x"), HTTPStatus.BAD_GATEWAY),
+        (errors.AssistantUnavailableError("x"), HTTPStatus.SERVICE_UNAVAILABLE),
     ],
 )
 def test_status_mapping(error, status):
@@ -36,6 +38,13 @@ def test_error_from_code_round_trip():
 
 def test_error_from_unknown_code_is_upstream_error():
     assert isinstance(errors.error_from_code("NOPE", "x"), errors.UpstreamServiceError)
+
+
+def test_assistant_unavailable_shows_its_message_and_survives_the_round_trip():
+    error = errors.AssistantUnavailableError("Not set up yet")
+    assert error.public_message == "Not set up yet"
+    rebuilt = errors.error_from_code(error.code, error.public_message)
+    assert isinstance(rebuilt, errors.AssistantUnavailableError)
 
 
 def test_internal_errors_hide_their_message():

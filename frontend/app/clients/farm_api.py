@@ -64,8 +64,7 @@ class FarmApi:
 
     def assign_farmer(self, token: str, farmer_id: UUID, data: FarmerAssign) -> FarmerRead:
         """Assign a farmer to a field agent."""
-        payload = self._api.call(
-            "PUT",
+        payload = self._api.put(
             f"{FARMERS}/{farmer_id}/agent",
             body=data.model_dump(mode="json"),
             access_token=token,
@@ -133,15 +132,13 @@ class FarmApi:
         self._void(SEASONS, record_id, reason, token)
 
     def _create(self, path: str, model: type[ModelT], data: BaseModel, token: str) -> ModelT:
-        payload = self._api.call(
-            "POST", path, body=data.model_dump(mode="json"), access_token=token
-        )
+        payload = self._api.post(path, body=data.model_dump(mode="json"), access_token=token)
         return model.model_validate(payload)
 
     def _list(self, path: str, model: type[ModelT], token: str) -> Page[ModelT]:
-        payload = self._api.call("GET", path, params={"limit": PAGE_LIMIT}, access_token=token)
+        payload = self._api.get(path, params={"limit": PAGE_LIMIT}, access_token=token)
         return Page[model].model_validate(payload)
 
     def _void(self, collection: str, record_id: UUID, reason: str, token: str) -> None:
         body = VoidRequest(reason=reason).model_dump()
-        self._api.call("POST", f"{collection}/{record_id}/void", body=body, access_token=token)
+        self._api.post(f"{collection}/{record_id}/void", body=body, access_token=token)

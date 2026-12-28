@@ -1,19 +1,14 @@
-"""Agent screen: forms for recording farm data."""
+"""Agent forms for a farmer's fields, crop cycles, expenses and incomes."""
 
 from __future__ import annotations
 
 import datetime as dt
-from collections.abc import Callable
 
 import streamlit as st
 from khetsetu_shared.contracts.common import (
     ExpenseCategory,
-    Gender,
     IrrigationSource,
-    LandOwnership,
-    Language,
     Season,
-    SocialCategory,
     SoilType,
 )
 from khetsetu_shared.contracts.farm import MAX_YEAR, MIN_YEAR
@@ -32,53 +27,21 @@ from app.views.form_helpers import (
 from app.views.income_views import render_income_form
 
 
-def render_forms_view(controller: AgentController, money: MoneyController) -> None:
-    """Show the entry forms in tabs."""
-    st.header("Forms")
-    farmer_tab, field_tab, cycle_tab, expense_tab, income_tab = st.tabs(
-        ["Farmer profile", "Field", "Crop cycle", "Expense", "Income"]
+def render_forms_view(
+    controller: AgentController, money: MoneyController, farmer: FarmerRead
+) -> None:
+    """Show the entry forms for the chosen farmer in tabs."""
+    field_tab, cycle_tab, expense_tab, income_tab = st.tabs(
+        ["Field", "Crop cycle", "Expense", "Income"]
     )
-    with farmer_tab:
-        render_farmer_form(controller)
-    farmers = load_page(controller.list_farmers)
-    farmer = pick("Farmer for field, cycle and expense", farmers, lambda item: item.name)
     with field_tab:
-        render_with_farmer(farmer, lambda: render_field_form(controller, farmer))
+        render_field_form(controller, farmer)
     with cycle_tab:
-        render_with_farmer(farmer, lambda: render_cycle_form(controller, farmer))
+        render_cycle_form(controller, farmer)
     with expense_tab:
-        render_with_farmer(farmer, lambda: render_expense_form(controller, farmer))
+        render_expense_form(controller, farmer)
     with income_tab:
-        render_with_farmer(farmer, lambda: render_income_form(controller, money, farmer))
-
-
-def render_with_farmer(farmer: FarmerRead | None, render: Callable[[], None]) -> None:
-    """Draw a form only when a farmer is chosen."""
-    if farmer is None:
-        st.info("Create a farmer profile first")
-    else:
-        render()
-
-
-def render_farmer_form(controller: AgentController) -> None:
-    """Create a farmer profile."""
-    with st.form("farmer_profile", clear_on_submit=True):
-        values = {
-            "name": st.text_input("Name"),
-            "phone": st.text_input("Phone number", max_chars=10),
-            "pin": st.text_input("PIN", type="password", max_chars=6),
-            "village": st.text_input("Village"),
-            "district": st.text_input("District"),
-            "state": st.text_input("State"),
-            "language": st.selectbox("Language", list(Language)),
-            "age": st.number_input("Age", min_value=0, max_value=120, value=30),
-            "gender": st.selectbox("Gender", list(Gender)),
-            "social_category": st.selectbox("Social category", list(SocialCategory)),
-            "land_ownership": st.selectbox("Land ownership", list(LandOwnership)),
-            "total_land_acres": st.number_input("Total land (acres)", min_value=0.0, step=0.5),
-        }
-        if st.form_submit_button("Save farmer"):
-            report(controller.create_farmer(values))
+        render_income_form(controller, money, farmer)
 
 
 def render_field_form(controller: AgentController, farmer: FarmerRead) -> None:

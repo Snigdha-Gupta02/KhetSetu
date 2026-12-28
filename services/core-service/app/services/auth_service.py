@@ -11,6 +11,7 @@ from khetsetu_shared.contracts.common import Actor
 from khetsetu_shared.errors import AccountLockedError, AuthenticationError
 
 from app.core.hasher import PasswordHasher
+from app.domain.login import LoginState
 from app.repositories.ports import LoginStore
 from app.repositories.unit_of_work import UnitOfWork
 from app.services.lockout_policy import LockoutPolicy
@@ -85,23 +86,27 @@ class AuthService:
             raise AuthenticationError(INVALID_CREDENTIALS)
         if self._lockout_policy.is_locked(record.state, self._clock()):
             raise AccountLockedError("Too many failed attempts. Try again later.")
-        is_valid = await self._hasher.verify_secret_async(secret, record.secret_hash)
-        await self._record_outcome(select_store, record.subject_id, is_valid)
-        if not is_valid:
+        if not await self._hasher.verify_secret_async(secret, record.secret_hash):
+            await self._record(select_store, record.subject_id, self._after_failure)
             logger.info("Login failed for account %s", record.subject_id)
             raise AuthenticationError(INVALID_CREDENTIALS)
+        await self._record(select_store, record.subject_id, self._after_success)
         logger.info("Login succeeded for account %s", record.subject_id)
         return Actor(id=record.subject_id, role=record.role)
 
-    async def _record_outcome(
-        self, select_store: StoreSelector, subject_id: UUID, is_valid: bool
+    def _after_failure(self, state: LoginState) -> LoginState:
+        return self._lockout_policy.after_failure(state, self._clock())
+
+    def _after_success(self, _state: LoginState) -> LoginState:
+        return self._lockout_policy.after_success()
+
+    async def _record(
+        self,
+        select_store: StoreSelector,
+        subject_id: UUID,
+        next_state: Callable[[LoginState], LoginState],
     ) -> None:
         async with self._unit_of_work_factory() as unit_of_work:
             store = select_store(unit_of_work)
             state = await store.lock_login_state(subject_id)
-            new_state = (
-                self._lockout_policy.after_success()
-                if is_valid
-                else self._lockout_policy.after_failure(state, self._clock())
-            )
-            await store.update_login_state(subject_id, new_state)
+            await store.update_login_state(subject_id, next_state(state))

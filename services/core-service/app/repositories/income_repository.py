@@ -5,6 +5,7 @@ from __future__ import annotations
 from decimal import Decimal
 from uuid import UUID
 
+from khetsetu_shared.contracts.common import PageRequest
 from khetsetu_shared.contracts.income import IncomeCreate
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -42,13 +43,9 @@ class IncomeRepository:
         statement = select(Income).where(Income.id == income_id, Income.voided_at.is_(None))
         return await self._session.scalar(statement)
 
-    async def list_for_farmer(
-        self, farmer_id: UUID, limit: int, offset: int
-    ) -> tuple[list[Income], int]:
+    async def list_for_farmer(self, farmer_id: UUID, page: PageRequest) -> tuple[list[Income], int]:
         """Return one page of the farmer's active incomes and the total."""
-        return await fetch_page(
-            self._session, Income, [Income.farmer_id == farmer_id], limit, offset
-        )
+        return await fetch_page(self._session, Income, [Income.farmer_id == farmer_id], page)
 
     async def all_for_farmer(self, farmer_id: UUID) -> list[Income]:
         """Return every active income of the farmer."""

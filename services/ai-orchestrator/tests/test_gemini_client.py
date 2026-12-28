@@ -2,8 +2,9 @@ import pytest
 from app.llm.client import InvalidOutputError
 from app.llm.gemini_client import GeminiClient
 from google.genai.errors import ServerError
-from khetsetu_shared.errors import LlmError
+from khetsetu_shared.errors import AssistantUnavailableError
 from langchain_core.exceptions import OutputParserException
+from langchain_google_genai.chat_models import ChatGoogleGenerativeAIError
 from pydantic import BaseModel
 
 
@@ -50,9 +51,17 @@ async def test_transient_failure_is_retried_once():
     assert runnable.calls == 2
 
 
-async def test_provider_failure_after_the_retry_raises_llm_error():
+async def test_a_provider_rejection_such_as_an_unknown_model_is_not_an_internal_error():
+    client, _ = client_with(
+        ChatGoogleGenerativeAIError("no model"), ChatGoogleGenerativeAIError("x")
+    )
+    with pytest.raises(AssistantUnavailableError, match="busy"):
+        await client.structured(Answer, "s", "t")
+
+
+async def test_provider_failure_after_the_retry_raises_assistant_unavailable():
     client, runnable = client_with(TimeoutError(), TimeoutError())
-    with pytest.raises(LlmError):
+    with pytest.raises(AssistantUnavailableError):
         await client.structured(Answer, "s", "t")
     assert runnable.calls == 2
 
@@ -67,5 +76,5 @@ async def test_unusable_output_is_not_retried_here(bad):
 
 @pytest.mark.parametrize(("key", "model"), [("", "model"), ("key", "")])
 async def test_missing_configuration_fails_without_calling_the_provider(key, model):
-    with pytest.raises(LlmError):
+    with pytest.raises(AssistantUnavailableError, match="not set up"):
         await GeminiClient(key, model, 1.0, 1).structured(Answer, "s", "t")

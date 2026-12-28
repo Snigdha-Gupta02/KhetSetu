@@ -106,6 +106,13 @@ class LlmError(AppError):
     code = "LLM_ERROR"
 
 
+class AssistantUnavailableError(LlmError):
+    """The assistant cannot answer now; the message tells the person why."""
+
+    code = "ASSISTANT_UNAVAILABLE"
+    is_message_public = True
+
+
 class UpstreamServiceError(AppError):
     """Another service could not be reached or failed."""
 

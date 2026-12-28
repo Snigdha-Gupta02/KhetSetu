@@ -4,11 +4,14 @@ from uuid import uuid4
 
 from app.domain.enums import ThreadStatus
 from app.domain.thread import AgentCall
+from khetsetu_shared.contracts.chat import ChatMessageRead
 from khetsetu_shared.contracts.common import Actor, Role
 from khetsetu_shared.contracts.farm import FieldRead
 from khetsetu_shared.contracts.master import CropRead
 from khetsetu_shared.contracts.people import FarmerRead
 from khetsetu_shared.contracts.report import BalanceReport, ReportLine
+from khetsetu_shared.contracts.voice import AudioClip
+from khetsetu_shared.errors import AssistantUnavailableError
 from khetsetu_shared.testing import FARMER_BODY
 
 AGENT = Actor(id=uuid4(), role=Role.AGENT)
@@ -54,6 +57,8 @@ class FakeTools:
         self.report = None
         self.report_requests = []
         self.scheme = None
+        self.context = None
+        self.context_requests = []
 
     async def list_farmers(self, actor):
         return self.farmers
@@ -67,6 +72,10 @@ class FakeTools:
     async def get_balance_sheet(self, actor, farmer_id, season, year):
         self.report_requests.append((farmer_id, season, year))
         return self.report
+
+    async def get_farm_context(self, actor, farmer_id):
+        self.context_requests.append(farmer_id)
+        return self.context
 
     async def get_scheme(self, actor, scheme_id):
         return self.scheme
@@ -126,6 +135,7 @@ class MemoryStore:
         self.clock = clock
         self.threads: dict = {}
         self.logs: list = []
+        self.messages: list = []
 
     def unit_of_work(self):
         return MemoryUnitOfWork(self)
@@ -135,6 +145,7 @@ class MemoryUnitOfWork:
     def __init__(self, store: MemoryStore) -> None:
         self.threads = MemoryThreads(store)
         self.logs = MemoryLogs(store)
+        self.messages = MemoryMessages(store)
 
     async def __aenter__(self):
         return self
@@ -176,6 +187,20 @@ class MemoryLogs:
         self._store.logs.extend((thread_id, actor.id, call) for call in calls)
 
 
+class MemoryMessages:
+    def __init__(self, store: MemoryStore) -> None:
+        self._store = store
+
+    async def add_exchange(self, exchange):
+        for role, text in (("USER", exchange.question), ("ASSISTANT", exchange.answer)):
+            message = ChatMessageRead(role=role, text=text, created_at=self._store.clock())
+            self._store.messages.append((exchange.actor_id, message))
+
+    async def recent(self, actor_id, limit):
+        mine = [message for owner, message in self._store.messages if owner == actor_id]
+        return mine[-limit:]
+
+
 def report_line(label: str, expense: str, income: str) -> ReportLine:
     profit = Decimal(income) - Decimal(expense)
     result = "PROFIT" if profit > 0 else "LOSS" if profit < 0 else "BREAK_EVEN"
@@ -211,3 +236,21 @@ def balance_report(*lines: ReportLine, season=None, year=None) -> BalanceReport:
         best_crop=ordered[0] if ordered else None,
         worst_crop=ordered[-1] if ordered else None,
     )
+
+
+class FakeVoice:
+    def __init__(self, heard: str = "", speaking_fails: bool = False) -> None:
+        self.heard = heard
+        self.speaking_fails = speaking_fails
+        self.listened = 0
+        self.spoken: list[str] = []
+
+    async def transcribe(self, clip):
+        self.listened += 1
+        return self.heard
+
+    async def speak(self, text):
+        if self.speaking_fails:
+            raise AssistantUnavailableError("no voice")
+        self.spoken.append(text)
+        return AudioClip.from_bytes(b"RIFFspeech", "audio/wav")

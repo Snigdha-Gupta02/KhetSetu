@@ -7,19 +7,29 @@ from collections.abc import Callable
 from datetime import timedelta
 from uuid import UUID, uuid4
 
-from khetsetu_shared.contracts.chat import ChatOutcome, ChatRequest, ChatResponse
-from khetsetu_shared.contracts.common import Actor
+from khetsetu_shared.contracts.chat import (
+    ChatMessageRead,
+    ChatOutcome,
+    ChatRequest,
+    ChatResponse,
+    MessageRole,
+)
+from khetsetu_shared.contracts.common import Actor, Role
 from khetsetu_shared.errors import NotFoundError
 from langgraph.graph.state import CompiledStateGraph
 
 from app.agents.state import ChatState
 from app.core.clock import Clock
-from app.domain.enums import ThreadStatus
+from app.domain.enums import AgentName, ThreadStatus
 from app.domain.thread import ChatThread
 from app.prompts.library import PromptLibrary
-from app.repositories.ports import UnitOfWork
+from app.repositories.ports import Exchange, UnitOfWork
 
 logger = logging.getLogger(__name__)
+
+PROMPT_HISTORY_LIMIT = 6
+HISTORY_LIMIT = 50
+SPEAKERS = {MessageRole.USER: "Farmer", MessageRole.ASSISTANT: "Assistant"}
 
 
 class ChatService:
@@ -57,6 +67,7 @@ class ChatService:
             language=request.language,
             transcript=[*thread.transcript, request.message],
             is_continuing=is_continuing,
+            history=await self._history_lines(actor),
             agent=thread.agent if is_continuing else None,
         )
         result = ChatState.model_validate(await self._graph.ainvoke(state))
@@ -66,6 +77,18 @@ class ChatService:
         return ChatResponse(
             thread_id=thread.id, outcome=result.reply.outcome, message=result.reply.message
         )
+
+    async def history(self, actor: Actor) -> list[ChatMessageRead]:
+        """Return the person's latest chatbot messages, oldest first (ADV-7)."""
+        async with self._unit_of_work_factory() as unit_of_work:
+            return await unit_of_work.messages.recent(actor.id, HISTORY_LIMIT)
+
+    async def _history_lines(self, actor: Actor) -> list[str]:
+        if actor.role != Role.FARMER:
+            return []
+        async with self._unit_of_work_factory() as unit_of_work:
+            recent = await unit_of_work.messages.recent(actor.id, PROMPT_HISTORY_LIMIT)
+        return [f"{SPEAKERS[message.role]}: {message.text}" for message in recent]
 
     async def _open_thread(self, actor: Actor, request: ChatRequest) -> tuple[ChatThread, bool]:
         existing = await self._find_thread(actor, request.thread_id)
@@ -98,6 +121,15 @@ class ChatService:
             if result.failure is None or thread.updated_at is None:
                 await unit_of_work.threads.save(self._updated(thread, result))
             await unit_of_work.logs.add_calls(thread.id, result.actor, result.calls)
+            if result.failure is None and result.agent == AgentName.CHATBOT:
+                exchange = Exchange(
+                    result.actor.id,
+                    thread.id,
+                    result.transcript[-1],
+                    result.reply.message,
+                    result.agent.value,
+                )
+                await unit_of_work.messages.add_exchange(exchange)
 
     @staticmethod
     def _updated(thread: ChatThread, result: ChatState) -> ChatThread:

@@ -2,9 +2,10 @@
 
 from __future__ import annotations
 
+import datetime as dt
 from uuid import UUID
 
-from khetsetu_shared.contracts.common import Season
+from khetsetu_shared.contracts.common import PageRequest, Season
 from khetsetu_shared.contracts.master import CropCreate, SeasonCreate
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -50,9 +51,14 @@ class CropRepository:
         statement = select(Crop).where(Crop.name == name, Crop.voided_at.is_(None))
         return await self._session.scalar(statement)
 
-    async def list_crops(self, limit: int, offset: int) -> tuple[list[Crop], int]:
+    async def all_active(self) -> list[Crop]:
+        """Return every active crop."""
+        statement = select(Crop).where(Crop.voided_at.is_(None)).order_by(Crop.name)
+        return list((await self._session.scalars(statement)).all())
+
+    async def list_crops(self, page: PageRequest) -> tuple[list[Crop], int]:
         """Return one page of active crops and the total."""
-        return await fetch_page(self._session, Crop, [], limit, offset)
+        return await fetch_page(self._session, Crop, [], page)
 
     async def void(self, crop_id: UUID, reason: str) -> None:
         """Void the crop."""
@@ -91,9 +97,18 @@ class SeasonRepository:
         )
         return await self._session.scalar(statement)
 
-    async def list_seasons(self, limit: int, offset: int) -> tuple[list[SeasonCalendar], int]:
+    async def starting_between(self, after: dt.date, until: dt.date) -> list[SeasonCalendar]:
+        """Return active seasons that start after one date and on or before another."""
+        statement = select(SeasonCalendar).where(
+            SeasonCalendar.start_date > after,
+            SeasonCalendar.start_date <= until,
+            SeasonCalendar.voided_at.is_(None),
+        )
+        return list((await self._session.scalars(statement)).all())
+
+    async def list_seasons(self, page: PageRequest) -> tuple[list[SeasonCalendar], int]:
         """Return one page of active seasons and the total."""
-        return await fetch_page(self._session, SeasonCalendar, [], limit, offset)
+        return await fetch_page(self._session, SeasonCalendar, [], page)
 
     async def void(self, season_id: UUID, reason: str) -> None:
         """Void the season entry."""

@@ -6,6 +6,7 @@ import asyncio
 import hashlib
 import hmac
 import secrets
+from dataclasses import dataclass
 
 SCHEME = "scrypt"
 COST_FACTOR = 2**14
@@ -17,13 +18,25 @@ SEPARATOR = "$"
 STORED_PARTS = 6
 
 
+@dataclass(frozen=True)
+class ScryptParams:
+    """The cost settings a hash was made with."""
+
+    cost: int
+    block: int
+    parallelism: int
+
+
+CURRENT_PARAMS = ScryptParams(COST_FACTOR, BLOCK_SIZE, PARALLELISM)
+
+
 class PasswordHasher:
     """Hashes secrets and checks them in constant time."""
 
     def hash_secret(self, secret: str) -> str:
         """Return a self-describing hash with a fresh random salt."""
         salt = secrets.token_bytes(SALT_BYTES)
-        digest = self._derive(secret, salt, COST_FACTOR, BLOCK_SIZE, PARALLELISM)
+        digest = self._derive(secret, salt, CURRENT_PARAMS)
         return SEPARATOR.join(
             [SCHEME, str(COST_FACTOR), str(BLOCK_SIZE), str(PARALLELISM), salt.hex(), digest.hex()]
         )
@@ -34,9 +47,9 @@ class PasswordHasher:
         if len(parts) != STORED_PARTS or parts[0] != SCHEME:
             return False
         try:
-            cost, block, parallelism = (int(value) for value in parts[1:4])
+            params = ScryptParams(*(int(value) for value in parts[1:4]))
             salt, expected = bytes.fromhex(parts[4]), bytes.fromhex(parts[5])
-            actual = self._derive(secret, salt, cost, block, parallelism)
+            actual = self._derive(secret, salt, params)
         except ValueError:
             return False
         return hmac.compare_digest(actual, expected)
@@ -50,7 +63,12 @@ class PasswordHasher:
         return await asyncio.to_thread(self.verify_secret, secret, stored_hash)
 
     @staticmethod
-    def _derive(secret: str, salt: bytes, cost: int, block: int, parallelism: int) -> bytes:
+    def _derive(secret: str, salt: bytes, params: ScryptParams) -> bytes:
         return hashlib.scrypt(
-            secret.encode(), salt=salt, n=cost, r=block, p=parallelism, dklen=KEY_LENGTH
+            secret.encode(),
+            salt=salt,
+            n=params.cost,
+            r=params.block,
+            p=params.parallelism,
+            dklen=KEY_LENGTH,
         )

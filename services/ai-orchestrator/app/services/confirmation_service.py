@@ -51,7 +51,7 @@ class ConfirmationService:
         """
         thread = await self._claim(actor, request)
         if not request.confirmed:
-            await self._record(thread, actor, ThreadStatus.CLOSED, "DISCARDED", [])
+            await self._record(thread, actor, ThreadStatus.CLOSED, _call("DISCARDED", []))
             return self._reply(thread, ChatOutcome.DISCARDED, "discarded")
         handler = self._handlers[EntryKind(thread.draft["kind"])]
         tools = [handler.save_tool]
@@ -60,9 +60,10 @@ class ConfirmationService:
         except ConfirmationRequiredError as warning:
             return await self._ask_again(thread, actor, warning.message, tools)
         except AppError as error:
-            await self._record(thread, actor, ThreadStatus.FAILED, f"ERROR_{error.code}", tools)
+            call = _call(f"ERROR_{error.code}", tools)
+            await self._record(thread, actor, ThreadStatus.FAILED, call)
             raise
-        await self._record(thread, actor, ThreadStatus.CLOSED, "SAVED", tools)
+        await self._record(thread, actor, ThreadStatus.CLOSED, _call("SAVED", tools))
         return self._reply(thread, ChatOutcome.SAVED, "saved")
 
     async def _claim(self, actor: Actor, request: ConfirmRequest) -> ChatThread:
@@ -91,20 +92,17 @@ class ConfirmationService:
                 "summary": message,
             }
         )
-        await self._record(
-            waiting, actor, ThreadStatus.AWAITING_CONFIRMATION, "WARNING_SHOWN", tools
-        )
+        call = _call("WARNING_SHOWN", tools)
+        await self._record(waiting, actor, ThreadStatus.AWAITING_CONFIRMATION, call)
         return ChatResponse(thread_id=thread.id, outcome=ChatOutcome.CONFIRMATION, message=message)
 
     async def _record(
-        self,
-        thread: ChatThread,
-        actor: Actor,
-        status: ThreadStatus,
-        result: str,
-        tools: list[str],
+        self, thread: ChatThread, actor: Actor, status: ThreadStatus, call: AgentCall
     ) -> None:
-        call = AgentCall(agent=AgentName.DATA_ENTRY.value, tools=tools, result=result)
         async with self._unit_of_work_factory() as unit_of_work:
             await unit_of_work.threads.save(thread.model_copy(update={"status": status}))
             await unit_of_work.logs.add_calls(thread.id, actor, [call])
+
+
+def _call(result: str, tools: list[str]) -> AgentCall:
+    return AgentCall(agent=AgentName.DATA_ENTRY.value, tools=tools, result=result)

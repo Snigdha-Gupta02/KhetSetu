@@ -64,9 +64,7 @@ class FieldService:
         require_page_within_limit(page, self._max_page_size)
         async with self._unit_of_work_factory() as unit_of_work:
             await self._guard.load_for_view(unit_of_work, actor, farmer_id)
-            fields, total = await unit_of_work.fields.list_for_farmer(
-                farmer_id, page.limit, page.offset
-            )
+            fields, total = await unit_of_work.fields.list_for_farmer(farmer_id, page)
             items = [FieldRead.model_validate(field) for field in fields]
         return Page[FieldRead](items=items, total=total, limit=page.limit, offset=page.offset)
 

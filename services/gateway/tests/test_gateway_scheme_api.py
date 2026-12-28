@@ -7,8 +7,9 @@ from app.core.token_codec import TokenCodec
 from app.main import create_app
 from app.services.auth_service import AuthService
 from fastapi.testclient import TestClient
+from khetsetu_shared.contracts.chat import ChatMessageRead
 from khetsetu_shared.contracts.common import Actor, Page, Role
-from khetsetu_shared.contracts.notification import NotificationRead, UnreadCount
+from khetsetu_shared.contracts.notification import NotificationRead, ReminderRead, UnreadCount
 from khetsetu_shared.contracts.scheme import SchemeRead, SchemeRules
 
 from tests.conftest import build_settings
@@ -81,6 +82,22 @@ class FakeSchemes:
             read_at=None,
         )
         return Page[NotificationRead](items=[item], total=1, limit=page.limit, offset=page.offset)
+
+    async def list_reminders(self, actor, page):
+        item = ReminderRead(
+            farmer_id=FARMER_ID,
+            farmer_name="Ramesh",
+            title="Season soon",
+            status="UNREAD",
+            created_at=NOW,
+        )
+        return Page[ReminderRead](items=[item], total=1, limit=page.limit, offset=page.offset)
+
+    async def ask_agent(self, actor, request):
+        self.calls.append(("ask", request.question))
+
+    async def history(self, actor):
+        return [ChatMessageRead(role="USER", text="hi", created_at=NOW)]
 
     async def unread_count(self, actor):
         return UnreadCount(count=3)
@@ -196,3 +213,33 @@ def test_every_role_has_an_inbox(client, codec, actor):
 
 def test_the_inbox_needs_a_login(client):
     assert client.get("/api/v1/notifications").status_code == 401
+
+
+@pytest.mark.parametrize("actor, expected", [(AGENT, 200), (ADMIN, 200), (FARMER, 403)])
+def test_staff_see_season_reminders_farmers_do_not(client, codec, actor, expected):
+    response = client.get("/api/v1/notifications/reminders", headers=headers(codec, actor))
+    assert response.status_code == expected
+
+
+@pytest.mark.parametrize("actor, expected", [(FARMER, 204), (AGENT, 403), (ADMIN, 403)])
+def test_only_farmers_ask_their_field_agent(client, codec, fake, actor, expected):
+    body = {"question": "Which seed is good?"}
+    response = client.post(
+        "/api/v1/notifications/ask-agent", json=body, headers=headers(codec, actor)
+    )
+    assert response.status_code == expected
+
+
+def test_an_empty_or_huge_question_is_rejected(client, codec):
+    for question in ("", "x" * 501):
+        response = client.post(
+            "/api/v1/notifications/ask-agent",
+            json={"question": question},
+            headers=headers(codec, FARMER),
+        )
+        assert response.status_code == 422
+
+
+def test_a_person_reads_their_own_chat_history(client, codec):
+    response = client.get("/api/v1/chat/history", headers=headers(codec, FARMER))
+    assert response.json()[0]["text"] == "hi"

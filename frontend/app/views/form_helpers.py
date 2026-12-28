@@ -39,11 +39,23 @@ def show_table(items: Sequence[BaseModel], empty_message: str) -> None:
         st.info(empty_message)
 
 
-def pick(label: str, items: Sequence[ItemT], describe: Callable[[ItemT], str]) -> ItemT | None:
+def show_rows(rows: list[dict], empty_message: str) -> None:
+    """Show rows as a table, or a message when there are none."""
+    if rows:
+        st.dataframe(rows, hide_index=True)
+    else:
+        st.info(empty_message)
+
+
+def pick(
+    label: str, items: Sequence[ItemT], describe: Callable[[ItemT], str], key: str | None = None
+) -> ItemT | None:
     """Let the person choose one record; None when the list is empty."""
     if not items:
         return None
-    index = st.selectbox(label, range(len(items)), format_func=lambda i: describe(items[i]))
+    index = st.selectbox(
+        label, range(len(items)), format_func=lambda i: describe(items[i]), key=key
+    )
     return items[index]
 
 
@@ -82,7 +94,6 @@ def report(outcome: Outcome) -> None:
 
 
 def render_void_form(
-    key: str,
     label: str,
     items: Sequence[ItemT],
     describe: Callable[[ItemT], str],
@@ -90,10 +101,10 @@ def render_void_form(
 ) -> None:
     """Show a reason box and button that voids the chosen record."""
     with st.expander(f"Void {label}"):
-        record = pick("Record", items, describe)
+        record = pick("Record", items, describe, key=f"void_{label}_record")
         if record is None:
             st.caption("Nothing to void")
             return
-        reason = st.text_input("Reason", key=f"{key}_reason")
-        if st.button("Void", key=f"{key}_button"):
+        reason = st.text_input("Reason", key=f"void_{label}_reason")
+        if st.button("Void", key=f"void_{label}_button"):
             report(void(record, reason))

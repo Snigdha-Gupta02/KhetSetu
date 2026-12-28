@@ -120,3 +120,36 @@ def test_the_inbox_lists_and_counts():
     inbox = InboxController(NotificationApi(client(handler)), session())
     assert inbox.unread_count() == 1
     assert inbox.notifications().items[0].title == "You may qualify"
+
+
+def test_reminders_sent_to_an_agents_farmers_are_listed():
+    item = {
+        "farmer_id": SCHEME_ID,
+        "farmer_name": "Ramesh",
+        "title": "Rabi starts soon",
+        "status": "UNREAD",
+        "created_at": "2026-01-10T09:00:00Z",
+    }
+    handler = lambda request: httpx.Response(  # noqa: E731
+        200, json={"items": [item], "total": 1, "limit": 100, "offset": 0}
+    )
+    inbox = InboxController(NotificationApi(client(handler)), session())
+    assert inbox.reminders().items[0].farmer_name == "Ramesh"
+
+
+def test_ask_my_field_agent_sends_the_question():
+    seen = []
+
+    def handler(request):
+        seen.append((request.url.path, request.content))
+        return httpx.Response(204)
+
+    inbox = InboxController(NotificationApi(client(handler)), session())
+    assert inbox.ask_agent("Which seed is good?").is_saved
+    assert seen[0][0] == "/api/v1/notifications/ask-agent" and b"Which seed" in seen[0][1]
+
+
+def test_an_empty_question_never_reaches_the_gateway():
+    calls = []
+    inbox = InboxController(NotificationApi(client(lambda r: calls.append(r))), session())
+    assert inbox.ask_agent("").error and not calls

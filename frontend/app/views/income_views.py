@@ -1,4 +1,4 @@
-"""Agent screens for incomes: the entry form and the list with void."""
+"""Agent form for recording an income."""
 
 from __future__ import annotations
 
@@ -12,9 +12,6 @@ from app.controllers.outcome import Outcome
 from app.views.form_helpers import (
     load_page,
     render_pending_warning,
-    render_void_form,
-    report,
-    show_table,
     submit_values,
 )
 
@@ -53,30 +50,3 @@ def sale_fields(agent: AgentController, farmer: FarmerRead) -> dict:
         "price": st.number_input("Price per unit", min_value=0.0, step=1.0) or None,
         "buyer": st.text_input("Buyer (optional)") or None,
     }
-
-
-def render_incomes_tab(money: MoneyController, farmer: FarmerRead) -> None:
-    """List a farmer's incomes, with a void option."""
-    incomes = load_page(lambda: money.list_incomes(farmer.id))
-    show_table(incomes, "No incomes recorded")
-    render_void_form(
-        "void_income",
-        "an income",
-        incomes,
-        lambda income: f"{income.date} {income.type} {income.amount}",
-        lambda income, why: money.void_income(income.id, why),
-    )
-
-
-def render_general_cost_setting(money: MoneyController) -> None:
-    """Let the admin choose how costs that belong to no field are shown."""
-    current = money.general_cost_mode()
-    mode = st.selectbox(
-        "Costs that belong to no field",
-        list(type(current)),
-        index=list(type(current)).index(current),
-        help="GENERAL keeps them separate; SPLIT_BY_AREA shares them over fields by area.",
-    )
-    if st.button("Save setting"):
-        outcome = money.set_general_cost_mode(mode)
-        report(outcome)

@@ -51,9 +51,7 @@ class SchemeService:
         require_role(actor, *STAFF)
         require_page_within_limit(page, self._max_page_size)
         async with self._unit_of_work_factory() as unit_of_work:
-            schemes, total = await unit_of_work.schemes.list_schemes(
-                status, page.limit, page.offset
-            )
+            schemes, total = await unit_of_work.schemes.list_schemes(status, page)
             items = [SchemeRead.model_validate(scheme) for scheme in schemes]
         return Page[SchemeRead](items=items, total=total, limit=page.limit, offset=page.offset)
 

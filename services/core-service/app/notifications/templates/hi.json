@@ -8,5 +8,21 @@
   "no_link": "अपने फ़ील्ड एजेंट से पूछें",
   "no_benefit": "योजना का विवरण देखें",
   "annual_income": "वार्षिक आय",
-  "crops": "उगाई जा रही फ़सलें"
+  "crops": "उगाई जा रही फ़सलें",
+  "season_reminder_title": "{field}: {season} सीज़न {start} से शुरू",
+  "season_reminder_second_title": "याद दिलाना: {field}, {season} सीज़न {start} से शुरू",
+  "season_reminder_body": "नमस्ते {farmer}, {season} सीज़न {days} दिन बाद, {start} को शुरू होगा। खेत {field} की योजना ({soil} मिट्टी, {irrigation})। पिछली फ़सल: {last}। सोचने लायक फ़सलें: {crops}। बुवाई से पहले: {tasks}।",
+  "farmer_question_title": "{farmer} का एक सवाल है",
+  "farmer_question_body": "{farmer} पूछते हैं: {question}",
+  "no_last_crop": "कोई दर्ज नहीं",
+  "no_suggestions": "फ़सल सूची में कोई नहीं मिली",
+  "season_KHARIF": "खरीफ",
+  "season_RABI": "रबी",
+  "season_ZAID": "ज़ायद",
+  "task_prepare_soil": "खेत की जुताई और समतलीकरण करें",
+  "task_test_soil": "मिट्टी की जाँच कराएँ",
+  "task_arrange_seed": "बीज का इंतज़ाम करें",
+  "task_save_water": "बारिश के पानी के भंडारण की योजना बनाएँ",
+  "task_check_irrigation": "सिंचाई के स्रोत की जाँच करें",
+  "task_add_legume": "अनाज के बाद दलहन मिट्टी के लिए अच्छा हो सकता है"
 }

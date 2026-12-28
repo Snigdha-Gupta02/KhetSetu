@@ -132,3 +132,47 @@ async def test_limiter_turns_away_callers_beyond_the_cap_and_frees_slots():
     await holder
     async with limiter.slot():
         pass
+
+
+WAV_BODY = {"audio": {"data": "UklGRmZha2U=", "mime_type": "audio/wav"}}
+VOICE_REPLY = {
+    "transcript": "Which crop should I sow?",
+    "reply": REPLY,
+    "speech": {"data": "UklGRnNwZWVjaA==", "mime_type": "audio/wav"},
+}
+
+
+def test_a_recording_goes_to_the_orchestrator_as_the_verified_person():
+    seen = {}
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        seen["path"] = request.url.path
+        seen["actor"] = request.headers[ACTOR_ID_HEADER]
+        return httpx.Response(200, json=VOICE_REPLY)
+
+    client, codec = build_client(handler)
+    response = client.post("/api/v1/chat/voice", json=WAV_BODY, headers=auth(codec))
+    assert response.status_code == 200
+    assert response.json() == VOICE_REPLY
+    assert seen == {"path": "/internal/v1/chat/voice", "actor": str(AGENT.id)}
+
+
+def test_a_recording_needs_a_login():
+    client, _ = build_client(lambda _: httpx.Response(200, json=VOICE_REPLY))
+    assert client.post("/api/v1/chat/voice", json=WAV_BODY).status_code == 401
+
+
+@pytest.mark.parametrize(
+    "audio",
+    [
+        {"data": "UklGRmZha2U=", "mime_type": "audio/mpeg"},
+        {"data": "not base64!!", "mime_type": "audio/wav"},
+        {"data": "A" * 900_004, "mime_type": "audio/wav"},
+    ],
+)
+def test_a_recording_that_is_not_a_short_wav_is_refused_before_the_model(audio):
+    calls = []
+    client, codec = build_client(lambda request: calls.append(request))
+    response = client.post("/api/v1/chat/voice", json={"audio": audio}, headers=auth(codec))
+    assert response.status_code == 422
+    assert calls == []
