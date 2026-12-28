@@ -5,9 +5,9 @@ from streamlit.testing.v1 import AppTest
 
 MAIN = Path(__file__).resolve().parent.parent / "app" / "main.py"
 MENUS = {
-    "ADMIN": ["Home", "Field agents", "Master data"],
-    "AGENT": ["Home", "Chat", "My farmers", "Forms", "Balance sheet"],
-    "FARMER": ["Home", "My money"],
+    "ADMIN": ["Home", "Field agents", "Master data", "Schemes"],
+    "AGENT": ["Home", "Chat", "My farmers", "Forms", "Balance sheet", "Schemes", "Inbox"],
+    "FARMER": ["Home", "My money", "Inbox"],
 }
 
 

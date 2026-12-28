@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import logging
-from collections.abc import Callable
+from collections.abc import Awaitable, Callable
 from uuid import UUID
 
 from khetsetu_shared.contracts.common import Actor, Page, PageRequest, Role
@@ -29,12 +29,14 @@ class FarmerService:
         hasher: PasswordHasher,
         access_policy: FarmerAccessPolicy,
         max_page_size: int,
+        on_created: Callable[[UUID], Awaitable[None]] | None = None,
     ) -> None:
         """Receive collaborators; none is created here."""
         self._unit_of_work_factory = unit_of_work_factory
         self._hasher = hasher
         self._access_policy = access_policy
         self._max_page_size = max_page_size
+        self._on_created = on_created
 
     async def create_farmer(self, actor: Actor, profile: FarmerCreate) -> FarmerRead:
         """Record a farmer assigned to the acting field agent (ENT-2).
@@ -52,7 +54,16 @@ class FarmerService:
             farmer = await unit_of_work.farmers.add_farmer(profile, pin_hash, actor.id, actor.id)
             created = FarmerRead.model_validate(farmer)
         logger.info("Farmer %s created by %s", created.id, actor.id)
+        await self._announce(created.id)
         return created
+
+    async def _announce(self, farmer_id: UUID) -> None:
+        if self._on_created is None:
+            return
+        try:
+            await self._on_created(farmer_id)
+        except Exception:
+            logger.exception("Scheme matching failed for new farmer %s", farmer_id)
 
     async def list_farmers(self, actor: Actor, page: PageRequest) -> Page[FarmerRead]:
         """List the farmers the actor may see; farmers cannot list."""

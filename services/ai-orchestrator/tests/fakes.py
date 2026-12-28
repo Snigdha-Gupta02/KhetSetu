@@ -53,6 +53,7 @@ class FakeTools:
         self.save_error = None
         self.report = None
         self.report_requests = []
+        self.scheme = None
 
     async def list_farmers(self, actor):
         return self.farmers
@@ -66,6 +67,9 @@ class FakeTools:
     async def get_balance_sheet(self, actor, farmer_id, season, year):
         self.report_requests.append((farmer_id, season, year))
         return self.report
+
+    async def get_scheme(self, actor, scheme_id):
+        return self.scheme
 
     async def create_expense(self, actor, farmer_id, data):
         return self._save("expense", actor, farmer_id, data)

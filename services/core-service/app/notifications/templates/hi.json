@@ -1,0 +1,12 @@
+{
+  "scheme_match_title": "आप पात्र हो सकते हैं: {name}",
+  "scheme_match_body": "नमस्ते {farmer}, आप {name} के पात्र हैं। लाभ: {benefit}। ज़रूरी दस्तावेज़: {documents}। अंतिम तिथि: {deadline}। यहाँ आवेदन करें: {link}",
+  "agent_task_title": "{farmer} की जानकारी चाहिए",
+  "agent_task_body": "{farmer} को योजना {name} के लिए जाँचने हेतु यह जानकारी इकट्ठा करें: {missing}।",
+  "no_documents": "कोई नहीं बताया गया",
+  "no_deadline": "कोई अंतिम तिथि नहीं",
+  "no_link": "अपने फ़ील्ड एजेंट से पूछें",
+  "no_benefit": "योजना का विवरण देखें",
+  "annual_income": "वार्षिक आय",
+  "crops": "उगाई जा रही फ़सलें"
+}

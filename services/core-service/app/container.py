@@ -7,8 +7,11 @@ from datetime import timedelta
 
 from khetsetu_shared.database import DatabaseManager
 
+from app.core.clock import today_in_india
 from app.core.config import CoreSettings
 from app.core.hasher import PasswordHasher
+from app.notifications.channels import ConsoleChannel
+from app.notifications.templates import NotificationTemplates
 from app.repositories.unit_of_work import DatabaseUnitOfWork
 from app.services.auth_service import AuthService
 from app.services.cycle_service import CycleService
@@ -20,7 +23,10 @@ from app.services.field_service import FieldService
 from app.services.income_service import IncomeService
 from app.services.lockout_policy import LockoutPolicy
 from app.services.master_data_service import CropService, SeasonService
+from app.services.notification_service import NotificationService
 from app.services.report_service import ReportService
+from app.services.scheme_matching_service import SchemeMatchingService
+from app.services.scheme_service import SchemeService
 from app.services.setting_service import SettingService
 from app.services.user_service import UserService
 
@@ -40,6 +46,9 @@ class ServiceContainer:
     incomes: IncomeService
     reports: ReportService
     settings: SettingService
+    notifications: NotificationService
+    schemes: SchemeService
+    matching: SchemeMatchingService
 
 
 def build_container(settings: CoreSettings, database: DatabaseManager) -> ServiceContainer:
@@ -54,10 +63,21 @@ def build_container(settings: CoreSettings, database: DatabaseManager) -> Servic
         return DatabaseUnitOfWork(database)
 
     policy = LockoutPolicy(settings.max_failed_logins, timedelta(minutes=settings.lockout_minutes))
+    notifications = NotificationService(unit_of_work_factory, [ConsoleChannel()], max_page_size)
+    matching = SchemeMatchingService(
+        unit_of_work_factory,
+        notifications,
+        NotificationTemplates(),
+        guard,
+        today_in_india,
+        max_page_size,
+    )
     return ServiceContainer(
         auth=AuthService(unit_of_work_factory, hasher, policy),
         users=UserService(unit_of_work_factory, hasher, max_page_size),
-        farmers=FarmerService(unit_of_work_factory, hasher, access_policy, max_page_size),
+        farmers=FarmerService(
+            unit_of_work_factory, hasher, access_policy, max_page_size, matching.match_farmer
+        ),
         fields=FieldService(unit_of_work_factory, guard, loader, max_page_size),
         cycles=CycleService(unit_of_work_factory, loader, max_page_size),
         expenses=ExpenseService(unit_of_work_factory, guard, loader, max_page_size),
@@ -66,4 +86,7 @@ def build_container(settings: CoreSettings, database: DatabaseManager) -> Servic
         incomes=IncomeService(unit_of_work_factory, guard, loader, max_page_size),
         reports=ReportService(unit_of_work_factory, guard),
         settings=SettingService(unit_of_work_factory),
+        notifications=notifications,
+        schemes=SchemeService(unit_of_work_factory, matching.match_scheme, max_page_size),
+        matching=matching,
     )
