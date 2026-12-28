@@ -65,10 +65,12 @@ class CycleService:
         return Page[CycleRead](items=items, total=total, limit=page.limit, offset=page.offset)
 
     async def void_cycle(self, actor: Actor, cycle_id: UUID, request: VoidRequest) -> None:
-        """Void a crop cycle that has no active expenses."""
+        """Void a crop cycle that has no active expenses or incomes."""
         async with self._unit_of_work_factory() as unit_of_work:
             await self._loader.cycle_for_edit(unit_of_work, actor, cycle_id)
             if await unit_of_work.expenses.count_active_for_cycle(cycle_id) > 0:
                 raise ConflictError("Void the crop cycle's expenses first")
+            if await unit_of_work.incomes.count_active_for_cycle(cycle_id) > 0:
+                raise ConflictError("Void the crop cycle's incomes first")
             await unit_of_work.cycles.void(cycle_id, request.reason)
         logger.info("Crop cycle %s voided by %s", cycle_id, actor.id)

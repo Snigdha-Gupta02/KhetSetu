@@ -112,6 +112,29 @@ class ExpenseCategory(StrEnum):
     OTHER = "OTHER"
 
 
+class IncomeType(StrEnum):
+    """Where money received came from."""
+
+    SALE = "SALE"
+    SUBSIDY = "SUBSIDY"
+    OTHER = "OTHER"
+
+
+class GeneralCostMode(StrEnum):
+    """How expenses that belong to no field are shown (BAL-5)."""
+
+    GENERAL = "GENERAL"
+    SPLIT_BY_AREA = "SPLIT_BY_AREA"
+
+
+class ProfitResult(StrEnum):
+    """Whether money was made, lost or neither."""
+
+    PROFIT = "PROFIT"
+    LOSS = "LOSS"
+    BREAK_EVEN = "BREAK_EVEN"
+
+
 class CycleStatus(StrEnum):
     """State of a crop cycle."""
 

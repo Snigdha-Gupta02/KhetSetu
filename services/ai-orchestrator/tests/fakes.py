@@ -1,4 +1,5 @@
 from datetime import UTC, datetime, timedelta
+from decimal import Decimal
 from uuid import uuid4
 
 from app.domain.enums import ThreadStatus
@@ -7,6 +8,7 @@ from khetsetu_shared.contracts.common import Actor, Role
 from khetsetu_shared.contracts.farm import FieldRead
 from khetsetu_shared.contracts.master import CropRead
 from khetsetu_shared.contracts.people import FarmerRead
+from khetsetu_shared.contracts.report import BalanceReport, ReportLine
 from khetsetu_shared.testing import FARMER_BODY
 
 AGENT = Actor(id=uuid4(), role=Role.AGENT)
@@ -49,6 +51,8 @@ class FakeTools:
         self.crops = list(crops)
         self.created = []
         self.save_error = None
+        self.report = None
+        self.report_requests = []
 
     async def list_farmers(self, actor):
         return self.farmers
@@ -58,6 +62,10 @@ class FakeTools:
 
     async def list_crops(self, actor):
         return self.crops
+
+    async def get_balance_sheet(self, actor, farmer_id, season, year):
+        self.report_requests.append((farmer_id, season, year))
+        return self.report
 
     async def create_expense(self, actor, farmer_id, data):
         return self._save("expense", actor, farmer_id, data)
@@ -162,3 +170,40 @@ class MemoryLogs:
 
     async def add_calls(self, thread_id, actor, calls: list[AgentCall]):
         self._store.logs.extend((thread_id, actor.id, call) for call in calls)
+
+
+def report_line(label: str, expense: str, income: str) -> ReportLine:
+    profit = Decimal(income) - Decimal(expense)
+    result = "PROFIT" if profit > 0 else "LOSS" if profit < 0 else "BREAK_EVEN"
+    return ReportLine(
+        id=uuid4(),
+        label=label,
+        expense=expense,
+        income=income,
+        profit=profit,
+        result=result,
+    )
+
+
+def balance_report(*lines: ReportLine, season=None, year=None) -> BalanceReport:
+    ordered = sorted(lines, key=lambda line: -line.profit)
+    expense = sum((line.expense for line in lines), Decimal("0.00"))
+    income = sum((line.income for line in lines), Decimal("0.00"))
+    profit = income - expense
+    return BalanceReport(
+        farmer_id=uuid4(),
+        season=season,
+        year=year,
+        general_cost_mode="GENERAL",
+        total_expense=expense,
+        total_income=income,
+        profit=profit,
+        result="PROFIT" if profit > 0 else "LOSS" if profit < 0 else "BREAK_EVEN",
+        by_crop=ordered,
+        by_field=[],
+        by_season=[],
+        general_cost=Decimal("0.00"),
+        unassigned_income=Decimal("0.00"),
+        best_crop=ordered[0] if ordered else None,
+        worst_crop=ordered[-1] if ordered else None,
+    )

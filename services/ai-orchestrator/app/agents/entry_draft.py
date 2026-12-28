@@ -30,3 +30,12 @@ class IntentResult(BaseModel):
     """The supervisor's reading of a message."""
 
     intent: str
+
+
+class BalanceQuestion(BaseModel):
+    """What the person asked about a farmer's money."""
+
+    farmer_name: str | None = None
+    topic: str | None = Field(default=None, description="SUMMARY, BEST_CROP or WORST_CROP")
+    season: str | None = Field(default=None, description="KHARIF, RABI or ZAID")
+    year: int | None = None

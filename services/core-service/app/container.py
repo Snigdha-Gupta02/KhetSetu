@@ -17,8 +17,11 @@ from app.services.farm_record_loader import FarmRecordLoader
 from app.services.farmer_access import FarmerAccessGuard, FarmerAccessPolicy
 from app.services.farmer_service import FarmerService
 from app.services.field_service import FieldService
+from app.services.income_service import IncomeService
 from app.services.lockout_policy import LockoutPolicy
 from app.services.master_data_service import CropService, SeasonService
+from app.services.report_service import ReportService
+from app.services.setting_service import SettingService
 from app.services.user_service import UserService
 
 
@@ -34,6 +37,9 @@ class ServiceContainer:
     expenses: ExpenseService
     crops: CropService
     seasons: SeasonService
+    incomes: IncomeService
+    reports: ReportService
+    settings: SettingService
 
 
 def build_container(settings: CoreSettings, database: DatabaseManager) -> ServiceContainer:
@@ -57,4 +63,7 @@ def build_container(settings: CoreSettings, database: DatabaseManager) -> Servic
         expenses=ExpenseService(unit_of_work_factory, guard, loader, max_page_size),
         crops=CropService(unit_of_work_factory, max_page_size),
         seasons=SeasonService(unit_of_work_factory, max_page_size),
+        incomes=IncomeService(unit_of_work_factory, guard, loader, max_page_size),
+        reports=ReportService(unit_of_work_factory, guard),
+        settings=SettingService(unit_of_work_factory),
     )

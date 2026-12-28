@@ -6,8 +6,9 @@ from decimal import Decimal
 from typing import Protocol
 from uuid import UUID
 
-from khetsetu_shared.contracts.common import Actor
+from khetsetu_shared.contracts.common import Actor, Season
 from khetsetu_shared.contracts.farm import CycleCreate, ExpenseCreate, FieldCreate
+from khetsetu_shared.contracts.income import IncomeCreate
 
 
 class FieldRecord(Protocol):
@@ -15,6 +16,7 @@ class FieldRecord(Protocol):
 
     id: UUID
     farmer_id: UUID
+    name: str
     area_acres: Decimal
 
 
@@ -23,6 +25,9 @@ class CycleRecord(Protocol):
 
     id: UUID
     field_id: UUID
+    crop_id: UUID
+    season: Season
+    year: int
     area_acres: Decimal
 
 
@@ -31,6 +36,19 @@ class ExpenseRecord(Protocol):
 
     id: UUID
     farmer_id: UUID
+    field_id: UUID | None
+    cycle_id: UUID | None
+    amount: Decimal
+
+
+class IncomeRecord(Protocol):
+    """A stored income."""
+
+    id: UUID
+    farmer_id: UUID
+    cycle_id: UUID | None
+    crop_id: UUID | None
+    amount: Decimal
 
 
 class AuditStore(Protocol):
@@ -62,6 +80,10 @@ class FieldStore(Protocol):
         """Return one page of the farmer's fields and the total."""
         ...
 
+    async def all_for_farmer(self, farmer_id: UUID) -> list[FieldRecord]:
+        """Return every active field of the farmer."""
+        ...
+
     async def total_area(self, farmer_id: UUID) -> Decimal:
         """Return the summed area of the farmer's active fields."""
         ...
@@ -86,6 +108,10 @@ class CycleStore(Protocol):
         self, field_id: UUID, limit: int, offset: int
     ) -> tuple[list[CycleRecord], int]:
         """Return one page of the field's crop cycles and the total."""
+        ...
+
+    async def all_for_farmer(self, farmer_id: UUID) -> list[CycleRecord]:
+        """Return every active crop cycle of the farmer."""
         ...
 
     async def count_active_for_field(self, field_id: UUID) -> int:
@@ -116,6 +142,10 @@ class ExpenseStore(Protocol):
         """Return one page of the farmer's expenses and the total."""
         ...
 
+    async def all_for_farmer(self, farmer_id: UUID) -> list[ExpenseRecord]:
+        """Return every active expense of the farmer."""
+        ...
+
     async def has_duplicate(self, farmer_id: UUID, data: ExpenseCreate) -> bool:
         """Return True if the same farmer, category, amount and date already exist."""
         ...
@@ -130,4 +160,48 @@ class ExpenseStore(Protocol):
 
     async def void(self, expense_id: UUID, reason: str) -> None:
         """Void the expense."""
+        ...
+
+
+class IncomeStore(Protocol):
+    """Storage of incomes."""
+
+    async def add_income(
+        self, farmer_id: UUID, data: IncomeCreate, amount: Decimal, created_by: UUID
+    ) -> IncomeRecord:
+        """Insert an income with its calculated amount."""
+        ...
+
+    async def find_by_id(self, income_id: UUID) -> IncomeRecord | None:
+        """Return the active income with this id."""
+        ...
+
+    async def list_for_farmer(
+        self, farmer_id: UUID, limit: int, offset: int
+    ) -> tuple[list[IncomeRecord], int]:
+        """Return one page of the farmer's incomes and the total."""
+        ...
+
+    async def all_for_farmer(self, farmer_id: UUID) -> list[IncomeRecord]:
+        """Return every active income of the farmer."""
+        ...
+
+    async def count_active_for_cycle(self, cycle_id: UUID) -> int:
+        """Count active incomes recorded against the crop cycle."""
+        ...
+
+    async def void(self, income_id: UUID, reason: str) -> None:
+        """Void the income."""
+        ...
+
+
+class SettingStore(Protocol):
+    """Storage of application settings."""
+
+    async def get(self, key: str) -> str | None:
+        """Return the value of a setting, or None."""
+        ...
+
+    async def set(self, key: str, value: str, updated_by: UUID) -> None:
+        """Create or change a setting."""
         ...

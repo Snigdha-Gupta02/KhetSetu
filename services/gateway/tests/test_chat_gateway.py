@@ -39,6 +39,8 @@ def build_client(handler, limit=5) -> tuple[TestClient, TokenCodec]:
         expenses=unused,
         crops=unused,
         seasons=unused,
+        incomes=unused,
+        reports=unused,
         chat=chat,
     )
     return TestClient(create_app(build_settings(), container), raise_server_exceptions=False), codec

@@ -57,6 +57,7 @@ class ChatService:
             language=request.language,
             transcript=[*thread.transcript, request.message],
             is_continuing=is_continuing,
+            agent=thread.agent if is_continuing else None,
         )
         result = ChatState.model_validate(await self._graph.ainvoke(state))
         await self._store(thread, result)
@@ -100,7 +101,11 @@ class ChatService:
 
     @staticmethod
     def _updated(thread: ChatThread, result: ChatState) -> ChatThread:
-        update = {"language": result.language, "transcript": result.transcript}
+        update = {
+            "language": result.language,
+            "transcript": result.transcript,
+            "agent": result.agent,
+        }
         if result.failure is not None:
             return thread.model_copy(update={**update, "status": ThreadStatus.FAILED})
         if result.reply.outcome == ChatOutcome.QUESTION:

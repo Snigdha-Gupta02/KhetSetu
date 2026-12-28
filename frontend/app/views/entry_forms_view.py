@@ -20,6 +20,7 @@ from khetsetu_shared.contracts.farm import MAX_YEAR, MIN_YEAR
 from khetsetu_shared.contracts.people import FarmerRead
 
 from app.controllers.agent_controller import AgentController
+from app.controllers.money_controller import MoneyController
 from app.controllers.outcome import Outcome
 from app.views.form_helpers import (
     load_page,
@@ -28,13 +29,14 @@ from app.views.form_helpers import (
     report,
     submit_values,
 )
+from app.views.income_views import render_income_form
 
 
-def render_forms_view(controller: AgentController) -> None:
+def render_forms_view(controller: AgentController, money: MoneyController) -> None:
     """Show the entry forms in tabs."""
     st.header("Forms")
-    farmer_tab, field_tab, cycle_tab, expense_tab = st.tabs(
-        ["Farmer profile", "Field", "Crop cycle", "Expense"]
+    farmer_tab, field_tab, cycle_tab, expense_tab, income_tab = st.tabs(
+        ["Farmer profile", "Field", "Crop cycle", "Expense", "Income"]
     )
     with farmer_tab:
         render_farmer_form(controller)
@@ -46,6 +48,8 @@ def render_forms_view(controller: AgentController) -> None:
         render_with_farmer(farmer, lambda: render_cycle_form(controller, farmer))
     with expense_tab:
         render_with_farmer(farmer, lambda: render_expense_form(controller, farmer))
+    with income_tab:
+        render_with_farmer(farmer, lambda: render_income_form(controller, money, farmer))
 
 
 def render_with_farmer(farmer: FarmerRead | None, render: Callable[[], None]) -> None:

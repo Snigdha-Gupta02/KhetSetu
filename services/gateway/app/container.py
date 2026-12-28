@@ -13,7 +13,9 @@ from app.clients.auth_client import AuthClient
 from app.clients.expense_client import ExpenseClient
 from app.clients.farmer_client import FarmerClient
 from app.clients.field_client import CycleClient, FieldClient
+from app.clients.income_client import IncomeClient
 from app.clients.master_client import CropClient, SeasonClient
+from app.clients.report_client import ReportClient
 from app.core.concurrency_limiter import ConcurrencyLimiter
 from app.core.config import GatewaySettings
 from app.core.token_codec import TokenCodec
@@ -34,6 +36,8 @@ class GatewayContainer:
     expenses: ExpenseClient
     crops: CropClient
     seasons: SeasonClient
+    incomes: IncomeClient
+    reports: ReportClient
     chat: ChatService
 
 
@@ -61,5 +65,7 @@ def build_container(
         expenses=ExpenseClient(core_http),
         crops=CropClient(core_http),
         seasons=SeasonClient(core_http),
+        incomes=IncomeClient(core_http),
+        reports=ReportClient(core_http),
         chat=ChatService(AiClient(ai_http), limiter),
     )
