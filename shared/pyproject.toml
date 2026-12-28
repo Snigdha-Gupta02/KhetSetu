@@ -1,0 +1,19 @@
+[project]
+name = "khetsetu-shared"
+version = "0.1.0"
+description = "Contracts and utilities shared by KhetSetu services"
+requires-python = ">=3.11"
+dependencies = ["fastapi", "pydantic"]
+
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+include = ["khetsetu_shared*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
