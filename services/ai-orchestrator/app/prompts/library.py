@@ -28,6 +28,10 @@ class PromptLibrary:
         """Return a user-facing message with its placeholders filled."""
         return self._messages(language)[key].format(**values)
 
+    def words(self, language: Language, key: str) -> list[str]:
+        """Return a list kept in the message file, such as the words that need an agent check."""
+        return self._messages(language)[key]
+
     def kind_label(self, language: Language, kind: str) -> str:
         """Return the word for farmer, field or crop."""
         return self._messages(language)["kinds"][kind]

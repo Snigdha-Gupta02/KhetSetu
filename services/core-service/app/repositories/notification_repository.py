@@ -4,12 +4,15 @@ from __future__ import annotations
 
 from uuid import UUID
 
-from khetsetu_shared.contracts.common import Language, NotificationStatus, NotificationType
+from khetsetu_shared.contracts.common import NotificationStatus, NotificationType, PageRequest
+from khetsetu_shared.contracts.notification import ReminderRead
 from sqlalchemy import func, select, update
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.models.farmer_model import Farmer
 from app.models.notification_model import Notification
+from app.notifications.pending import PendingNotice
 
 
 class NotificationRepository:
@@ -19,25 +22,17 @@ class NotificationRepository:
         """Use the session of the current unit of work."""
         self._session = session
 
-    async def add_if_new(
-        self,
-        recipient_id: UUID,
-        type: NotificationType,
-        language: Language,
-        title: str,
-        body: str,
-        event_key: str,
-    ) -> Notification | None:
+    async def add_if_new(self, notice: PendingNotice) -> Notification | None:
         """Insert a notification; return None if the same event already reached the person."""
         statement = (
             insert(Notification)
             .values(
-                recipient_id=recipient_id,
-                type=type,
-                language=language,
-                title=title,
-                body=body,
-                event_key=event_key,
+                recipient_id=notice.recipient_id,
+                type=notice.kind,
+                language=notice.language,
+                title=notice.text.title,
+                body=notice.text.body,
+                event_key=notice.event_key,
                 status=NotificationStatus.UNREAD,
             )
             .on_conflict_do_nothing(constraint="uq_notification_event")
@@ -46,7 +41,7 @@ class NotificationRepository:
         return await self._session.scalar(statement, execution_options={"populate_existing": True})
 
     async def list_for_recipient(
-        self, recipient_id: UUID, limit: int, offset: int
+        self, recipient_id: UUID, page: PageRequest
     ) -> tuple[list[Notification], int]:
         """Return one page of the person's notifications, newest first, and the total."""
         condition = Notification.recipient_id == recipient_id
@@ -54,8 +49,8 @@ class NotificationRepository:
             select(Notification)
             .where(condition)
             .order_by(Notification.created_at.desc(), Notification.id)
-            .limit(limit)
-            .offset(offset)
+            .limit(page.limit)
+            .offset(page.offset)
         )
         total = select(func.count()).select_from(Notification).where(condition)
         rows = await self._session.scalars(page)
@@ -86,3 +81,37 @@ class NotificationRepository:
             .execution_options(populate_existing=True)
         )
         return await self._session.scalar(statement)
+
+    async def list_reminders(
+        self, agent_id: UUID | None, page: PageRequest
+    ) -> tuple[list[ReminderRead], int]:
+        """Return one page of season reminders sent to farmers, optionally one agent's."""
+        conditions = [
+            Notification.type == NotificationType.SEASON_REMINDER,
+            Farmer.voided_at.is_(None),
+        ]
+        if agent_id is not None:
+            conditions.append(Farmer.agent_id == agent_id)
+        joined = Notification.recipient_id == Farmer.id
+        page = (
+            select(Notification, Farmer.name)
+            .join(Farmer, joined)
+            .where(*conditions)
+            .order_by(Notification.created_at.desc(), Notification.id)
+            .limit(page.limit)
+            .offset(page.offset)
+        )
+        count = (
+            select(func.count()).select_from(Notification).join(Farmer, joined).where(*conditions)
+        )
+        reminders = [
+            ReminderRead(
+                farmer_id=row.recipient_id,
+                farmer_name=name,
+                title=row.title,
+                status=row.status,
+                created_at=row.created_at,
+            )
+            for row, name in (await self._session.execute(page)).all()
+        ]
+        return reminders, await self._session.scalar(count) or 0

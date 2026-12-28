@@ -5,6 +5,7 @@ from __future__ import annotations
 from decimal import Decimal
 from uuid import UUID
 
+from khetsetu_shared.contracts.common import PageRequest
 from khetsetu_shared.contracts.farm import FieldCreate
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -47,12 +48,10 @@ class FieldRepository:
         return await self._session.scalar(statement)
 
     async def list_for_farmer(
-        self, farmer_id: UUID, limit: int, offset: int
+        self, farmer_id: UUID, page: PageRequest
     ) -> tuple[list[FarmField], int]:
         """Return one page of the farmer's active fields and the total."""
-        return await fetch_page(
-            self._session, FarmField, [FarmField.farmer_id == farmer_id], limit, offset
-        )
+        return await fetch_page(self._session, FarmField, [FarmField.farmer_id == farmer_id], page)
 
     async def total_area(self, farmer_id: UUID) -> Decimal:
         """Return the summed area of the farmer's active fields."""

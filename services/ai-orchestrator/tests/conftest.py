@@ -4,14 +4,14 @@ from pathlib import Path
 import pytest
 from alembic import command
 from alembic.config import Config
-from app.container import ServiceContainer, build_services
+from app.container import Adapters, ServiceContainer, build_services
 from app.core.config import AiSettings
 from app.core.database import build_database
 from khetsetu_shared.testing import read_test_database_url
 from pydantic import SecretStr
 from sqlalchemy import text
 
-from tests.fakes import FakeTools, ManualTime, MemoryStore, ScriptedLlm
+from tests.fakes import FakeTools, FakeVoice, ManualTime, MemoryStore, ScriptedLlm
 
 
 def build_settings(database_url: str = "postgresql://unused", **overrides) -> AiSettings:
@@ -30,13 +30,16 @@ class Flow:
     tools: FakeTools
     store: MemoryStore
     time: ManualTime
+    voice: FakeVoice
 
 
-def make_flow(llm: ScriptedLlm, tools: FakeTools) -> Flow:
+def make_flow(llm: ScriptedLlm, tools: FakeTools, voice: FakeVoice | None = None) -> Flow:
     time = ManualTime()
     store = MemoryStore(time)
-    container = build_services(llm, tools, store.unit_of_work, build_settings(), time)
-    return Flow(container, llm, tools, store, time)
+    voice = voice or FakeVoice()
+    adapters = Adapters(llm, tools, store.unit_of_work, voice)
+    container = build_services(adapters, build_settings(), time)
+    return Flow(container, llm, tools, store, time, voice)
 
 
 @pytest.fixture
@@ -45,7 +48,7 @@ def flow_factory():
 
 
 SERVICE_ROOT = Path(__file__).resolve().parent.parent
-TRUNCATE_ALL = "TRUNCATE ai.agent_logs, ai.chat_threads"
+TRUNCATE_ALL = "TRUNCATE ai.agent_logs, ai.chat_threads, ai.chat_messages"
 
 
 @pytest.fixture(scope="session")

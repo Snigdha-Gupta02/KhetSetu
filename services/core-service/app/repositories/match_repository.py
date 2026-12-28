@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from uuid import UUID
 
-from khetsetu_shared.contracts.common import MatchResponse
+from khetsetu_shared.contracts.common import MatchResponse, PageRequest
 from khetsetu_shared.contracts.scheme import MatchRead
 from sqlalchemy import func, select, update
 from sqlalchemy.dialects.postgresql import insert
@@ -36,7 +36,7 @@ class MatchRepository:
         await self._session.execute(statement)
 
     async def list_for_scheme(
-        self, scheme_id: UUID, agent_id: UUID | None, limit: int, offset: int
+        self, scheme_id: UUID, agent_id: UUID | None, page: PageRequest
     ) -> tuple[list[MatchRead], int]:
         """Return one page of matches with farmer names, optionally one agent's, and the total."""
         conditions = [SchemeMatch.scheme_id == scheme_id, Farmer.voided_at.is_(None)]
@@ -48,8 +48,8 @@ class MatchRepository:
             .join(Farmer, joined)
             .where(*conditions)
             .order_by(Farmer.name, SchemeMatch.id)
-            .limit(limit)
-            .offset(offset)
+            .limit(page.limit)
+            .offset(page.offset)
         )
         count = (
             select(func.count()).select_from(SchemeMatch).join(Farmer, joined).where(*conditions)

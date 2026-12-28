@@ -105,10 +105,12 @@ async def test_unknown_season_is_questioned():
 
 
 async def test_farmer_cannot_use_the_balance_agent_in_chat():
-    flow = build({"farmer_name": "Ramesh"})
+    tools = FakeTools()
+    llm = ScriptedLlm(FarmAnswer=[{"on_topic": False}])
+    flow = make_flow(llm, tools)
     reply = await flow.container.chat.chat(FARMER, text())
     assert reply.outcome == ChatOutcome.REFUSED
-    assert flow.llm.count("BalanceQuestion") == 0
+    assert llm.count("BalanceQuestion") == 0 and tools.report_requests == []
 
 
 async def test_admin_may_ask():

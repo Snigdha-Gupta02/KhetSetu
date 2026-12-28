@@ -26,6 +26,7 @@ STATUS_BY_ERROR: dict[type[errors.AppError], HTTPStatus] = {
     errors.RateLimitError: HTTPStatus.TOO_MANY_REQUESTS,
     errors.CapacityError: HTTPStatus.SERVICE_UNAVAILABLE,
     errors.RequestTimeoutError: HTTPStatus.GATEWAY_TIMEOUT,
+    errors.AssistantUnavailableError: HTTPStatus.SERVICE_UNAVAILABLE,
     errors.LlmError: HTTPStatus.BAD_GATEWAY,
     errors.UpstreamServiceError: HTTPStatus.BAD_GATEWAY,
     errors.DatabaseError: HTTPStatus.INTERNAL_SERVER_ERROR,

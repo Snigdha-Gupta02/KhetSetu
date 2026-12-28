@@ -16,9 +16,9 @@ class AuthClient:
 
     async def verify_staff(self, request: StaffLoginRequest) -> Actor:
         """Check an admin or agent login."""
-        return Actor.model_validate(await self._core_http.send("POST", "/auth/staff", body=request))
+        return Actor.model_validate(await self._core_http.post("/auth/staff", body=request))
 
     async def verify_farmer(self, request: FarmerLoginRequest) -> Actor:
         """Check a farmer login."""
-        payload = await self._core_http.send("POST", "/auth/farmer", body=request)
+        payload = await self._core_http.post("/auth/farmer", body=request)
         return Actor.model_validate(payload)

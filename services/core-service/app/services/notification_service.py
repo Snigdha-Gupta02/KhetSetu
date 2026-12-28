@@ -8,17 +8,17 @@ from uuid import UUID
 
 from khetsetu_shared.contracts.common import (
     Actor,
-    Language,
-    NotificationType,
     Page,
     PageRequest,
+    Role,
 )
-from khetsetu_shared.contracts.notification import NotificationRead, UnreadCount
+from khetsetu_shared.contracts.notification import NotificationRead, ReminderRead, UnreadCount
 from khetsetu_shared.errors import NotFoundError
 
 from app.notifications.channels import NotificationChannel
+from app.notifications.pending import PendingNotice
 from app.repositories.unit_of_work import UnitOfWork
-from app.services.access import require_page_within_limit
+from app.services.access import require_page_within_limit, require_role
 
 logger = logging.getLogger(__name__)
 
@@ -37,20 +37,10 @@ class NotificationService:
         self._channels = channels
         self._max_page_size = max_page_size
 
-    async def send(
-        self,
-        recipient_id: UUID,
-        type: NotificationType,
-        language: Language,
-        title: str,
-        body: str,
-        event_key: str,
-    ) -> bool:
+    async def send(self, notice: PendingNotice) -> bool:
         """Store a notification and pass it to every channel; skip it if this event was sent."""
         async with self._unit_of_work_factory() as unit_of_work:
-            stored = await unit_of_work.notifications.add_if_new(
-                recipient_id, type, language, title, body, event_key
-            )
+            stored = await unit_of_work.notifications.add_if_new(notice)
             created = NotificationRead.model_validate(stored) if stored else None
         if created is None:
             return False
@@ -61,13 +51,20 @@ class NotificationService:
         """List the actor's own notifications, newest first."""
         require_page_within_limit(page, self._max_page_size)
         async with self._unit_of_work_factory() as unit_of_work:
-            rows, total = await unit_of_work.notifications.list_for_recipient(
-                actor.id, page.limit, page.offset
-            )
+            rows, total = await unit_of_work.notifications.list_for_recipient(actor.id, page)
             items = [NotificationRead.model_validate(row) for row in rows]
         return Page[NotificationRead](
             items=items, total=total, limit=page.limit, offset=page.offset
         )
+
+    async def list_reminders(self, actor: Actor, page: PageRequest) -> Page[ReminderRead]:
+        """List the season reminders sent to the actor's farmers; an admin sees all (RMD-6)."""
+        require_role(actor, Role.ADMIN, Role.AGENT)
+        require_page_within_limit(page, self._max_page_size)
+        agent_id = actor.id if actor.role == Role.AGENT else None
+        async with self._unit_of_work_factory() as unit_of_work:
+            items, total = await unit_of_work.notifications.list_reminders(agent_id, page)
+        return Page[ReminderRead](items=items, total=total, limit=page.limit, offset=page.offset)
 
     async def unread_count(self, actor: Actor) -> UnreadCount:
         """Count the actor's unread notifications."""

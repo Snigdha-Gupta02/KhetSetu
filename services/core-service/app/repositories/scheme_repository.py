@@ -5,7 +5,7 @@ from __future__ import annotations
 import datetime as dt
 from uuid import UUID
 
-from khetsetu_shared.contracts.common import SchemeStatus
+from khetsetu_shared.contracts.common import PageRequest, SchemeStatus
 from khetsetu_shared.contracts.scheme import SchemeCreate, SchemeRules
 from sqlalchemy import or_, select, update
 from sqlalchemy.dialects.postgresql import insert
@@ -38,11 +38,11 @@ class SchemeRepository:
         return await self._session.scalar(statement)
 
     async def list_schemes(
-        self, status: SchemeStatus | None, limit: int, offset: int
+        self, status: SchemeStatus | None, page: PageRequest
     ) -> tuple[list[Scheme], int]:
         """Return one page of schemes, optionally of one status, and the total."""
         conditions = [] if status is None else [Scheme.status == status]
-        return await fetch_page(self._session, Scheme, conditions, limit, offset)
+        return await fetch_page(self._session, Scheme, conditions, page)
 
     async def list_open_approved(self, today: dt.date) -> list[Scheme]:
         """Return approved schemes whose deadline has not passed."""

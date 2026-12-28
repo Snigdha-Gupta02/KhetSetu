@@ -2,10 +2,11 @@
 
 from __future__ import annotations
 
+from datetime import datetime
 from enum import StrEnum
 from uuid import UUID
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field
 
 from khetsetu_shared.contracts.common import Language
 
@@ -44,3 +45,20 @@ class ChatResponse(BaseModel):
     thread_id: UUID
     outcome: ChatOutcome
     message: str
+
+
+class MessageRole(StrEnum):
+    """Who wrote a stored message."""
+
+    USER = "USER"
+    ASSISTANT = "ASSISTANT"
+
+
+class ChatMessageRead(BaseModel):
+    """One message of a person's conversation history (ADV-7)."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    role: MessageRole
+    text: str
+    created_at: datetime

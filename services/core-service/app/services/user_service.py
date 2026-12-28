@@ -55,6 +55,6 @@ class UserService:
         require_role(actor, Role.ADMIN)
         require_page_within_limit(page, self._max_page_size)
         async with self._unit_of_work_factory() as unit_of_work:
-            users, total = await unit_of_work.users.list_agents(page.limit, page.offset)
+            users, total = await unit_of_work.users.list_agents(page)
             items = [AgentRead.model_validate(user) for user in users]
         return Page[AgentRead](items=items, total=total, limit=page.limit, offset=page.offset)

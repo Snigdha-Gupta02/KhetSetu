@@ -6,7 +6,14 @@ from decimal import Decimal
 from typing import Protocol
 from uuid import UUID
 
-from khetsetu_shared.contracts.common import Actor, Season
+from khetsetu_shared.contracts.common import (
+    Actor,
+    CycleStatus,
+    IrrigationSource,
+    PageRequest,
+    Season,
+    SoilType,
+)
 from khetsetu_shared.contracts.farm import CycleCreate, ExpenseCreate, FieldCreate
 from khetsetu_shared.contracts.income import IncomeCreate
 
@@ -18,6 +25,8 @@ class FieldRecord(Protocol):
     farmer_id: UUID
     name: str
     area_acres: Decimal
+    soil: SoilType
+    irrigation: IrrigationSource
 
 
 class CycleRecord(Protocol):
@@ -29,6 +38,7 @@ class CycleRecord(Protocol):
     season: Season
     year: int
     area_acres: Decimal
+    status: CycleStatus
 
 
 class ExpenseRecord(Protocol):
@@ -75,7 +85,7 @@ class FieldStore(Protocol):
         ...
 
     async def list_for_farmer(
-        self, farmer_id: UUID, limit: int, offset: int
+        self, farmer_id: UUID, page: PageRequest
     ) -> tuple[list[FieldRecord], int]:
         """Return one page of the farmer's fields and the total."""
         ...
@@ -105,7 +115,7 @@ class CycleStore(Protocol):
         ...
 
     async def list_for_field(
-        self, field_id: UUID, limit: int, offset: int
+        self, field_id: UUID, page: PageRequest
     ) -> tuple[list[CycleRecord], int]:
         """Return one page of the field's crop cycles and the total."""
         ...
@@ -141,7 +151,7 @@ class ExpenseStore(Protocol):
         ...
 
     async def list_for_farmer(
-        self, farmer_id: UUID, limit: int, offset: int
+        self, farmer_id: UUID, page: PageRequest
     ) -> tuple[list[ExpenseRecord], int]:
         """Return one page of the farmer's expenses and the total."""
         ...
@@ -181,7 +191,7 @@ class IncomeStore(Protocol):
         ...
 
     async def list_for_farmer(
-        self, farmer_id: UUID, limit: int, offset: int
+        self, farmer_id: UUID, page: PageRequest
     ) -> tuple[list[IncomeRecord], int]:
         """Return one page of the farmer's incomes and the total."""
         ...

@@ -18,26 +18,24 @@ class FarmerClient:
 
     async def create_farmer(self, actor: Actor, profile: FarmerCreate) -> FarmerRead:
         """Create a farmer."""
-        payload = await self._core_http.send("POST", "/farmers", actor=actor, body=profile)
+        payload = await self._core_http.post("/farmers", actor=actor, body=profile)
         return FarmerRead.model_validate(payload)
 
     async def list_farmers(self, actor: Actor, page: PageRequest) -> Page[FarmerRead]:
         """List farmers visible to the actor."""
-        payload = await self._core_http.send(
-            "GET", "/farmers", actor=actor, params=page.model_dump()
-        )
+        payload = await self._core_http.get("/farmers", actor=actor, params=page.model_dump())
         return Page[FarmerRead].model_validate(payload)
 
     async def get_farmer(self, actor: Actor, farmer_id: UUID) -> FarmerRead:
         """Fetch one farmer."""
-        payload = await self._core_http.send("GET", f"/farmers/{farmer_id}", actor=actor)
+        payload = await self._core_http.get(f"/farmers/{farmer_id}", actor=actor)
         return FarmerRead.model_validate(payload)
 
     async def assign_agent(
         self, actor: Actor, farmer_id: UUID, assignment: FarmerAssign
     ) -> FarmerRead:
         """Assign or reassign a farmer."""
-        payload = await self._core_http.send(
-            "PUT", f"/farmers/{farmer_id}/agent", actor=actor, body=assignment
+        payload = await self._core_http.put(
+            f"/farmers/{farmer_id}/agent", actor=actor, body=assignment
         )
         return FarmerRead.model_validate(payload)

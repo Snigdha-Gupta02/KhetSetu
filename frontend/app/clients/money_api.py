@@ -26,15 +26,12 @@ class MoneyApi:
     def create_income(self, token: str, farmer_id: UUID, data: IncomeCreate) -> IncomeRead:
         """Record an income."""
         body = data.model_dump(mode="json", exclude_none=True)
-        payload = self._api.call(
-            "POST", f"{FARMERS}/{farmer_id}/incomes", body=body, access_token=token
-        )
+        payload = self._api.post(f"{FARMERS}/{farmer_id}/incomes", body=body, access_token=token)
         return IncomeRead.model_validate(payload)
 
     def list_incomes(self, token: str, farmer_id: UUID) -> Page[IncomeRead]:
         """List a farmer's incomes."""
-        payload = self._api.call(
-            "GET",
+        payload = self._api.get(
             f"{FARMERS}/{farmer_id}/incomes",
             params={"limit": PAGE_LIMIT},
             access_token=token,
@@ -44,7 +41,7 @@ class MoneyApi:
     def void_income(self, token: str, income_id: UUID, reason: str) -> None:
         """Void an income."""
         body = VoidRequest(reason=reason).model_dump()
-        self._api.call("POST", f"/api/v1/incomes/{income_id}/void", body=body, access_token=token)
+        self._api.post(f"/api/v1/incomes/{income_id}/void", body=body, access_token=token)
 
     def balance_sheet(
         self, token: str, farmer_id: UUID, season: Season | None, year: int | None
@@ -55,8 +52,8 @@ class MoneyApi:
             for key, value in {"season": season and season.value, "year": year}.items()
             if value is not None
         }
-        payload = self._api.call(
-            "GET", f"{FARMERS}/{farmer_id}/balance-sheet", params=params, access_token=token
+        payload = self._api.get(
+            f"{FARMERS}/{farmer_id}/balance-sheet", params=params, access_token=token
         )
         return BalanceReport.model_validate(payload)
 
@@ -67,12 +64,12 @@ class MoneyApi:
 
     def get_general_cost(self, token: str) -> GeneralCostSetting:
         """Read how general costs are shown."""
-        payload = self._api.call("GET", GENERAL_COST, access_token=token)
+        payload = self._api.get(GENERAL_COST, access_token=token)
         return GeneralCostSetting.model_validate(payload)
 
     def set_general_cost(self, token: str, setting: GeneralCostSetting) -> GeneralCostSetting:
         """Change how general costs are shown."""
-        payload = self._api.call(
-            "PUT", GENERAL_COST, body=setting.model_dump(mode="json"), access_token=token
+        payload = self._api.put(
+            GENERAL_COST, body=setting.model_dump(mode="json"), access_token=token
         )
         return GeneralCostSetting.model_validate(payload)

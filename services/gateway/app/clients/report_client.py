@@ -28,17 +28,17 @@ class ReportClient:
             if value is not None
         }
         path = f"/farmers/{farmer_id}/balance-sheet"
-        payload = await self._core_http.send("GET", path, actor=actor, params=params)
+        payload = await self._core_http.get(path, actor=actor, params=params)
         return BalanceReport.model_validate(payload)
 
     async def get_general_cost(self, actor: Actor) -> GeneralCostSetting:
         """Read how general costs are shown."""
-        payload = await self._core_http.send("GET", GENERAL_COST_PATH, actor=actor)
+        payload = await self._core_http.get(GENERAL_COST_PATH, actor=actor)
         return GeneralCostSetting.model_validate(payload)
 
     async def set_general_cost(
         self, actor: Actor, setting: GeneralCostSetting
     ) -> GeneralCostSetting:
         """Change how general costs are shown."""
-        payload = await self._core_http.send("PUT", GENERAL_COST_PATH, actor=actor, body=setting)
+        payload = await self._core_http.put(GENERAL_COST_PATH, actor=actor, body=setting)
         return GeneralCostSetting.model_validate(payload)
