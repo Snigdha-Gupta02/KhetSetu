@@ -67,3 +67,10 @@ async def test_a_recording_that_cannot_be_read_is_reported_and_nothing_is_answer
     with pytest.raises(AssistantUnavailableError):
         await talk(flow)
     assert flow.voice.spoken == []
+
+
+async def test_the_words_the_screen_adds_come_before_what_was_heard():
+    flow = build(FakeVoice(heard="North Field, 1350"), GOOD)
+    request = VoiceRequest(audio=RECORDING.audio, context="Expense for farmer Ramesh:")
+    await talk(flow, request)
+    assert "Expense for farmer Ramesh: North Field, 1350" in flow.llm.calls[0][1]

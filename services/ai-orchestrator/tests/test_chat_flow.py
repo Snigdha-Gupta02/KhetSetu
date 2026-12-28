@@ -147,14 +147,16 @@ async def test_farmer_cannot_reach_the_data_entry_agent():
 async def test_message_that_fits_no_agent_is_refused_politely():
     flow = build(intents=({"intent": "OTHER"},))
     reply = await flow.container.chat.chat(AGENT, message("tell me a joke"))
-    assert (reply.outcome, reply.message) == (ChatOutcome.REFUSED, "Sorry, I can't help with that.")
+    assert reply.outcome == ChatOutcome.REFUSED
+    assert "only help with farmer records" in reply.message
 
 
-async def test_agents_that_do_not_exist_yet_say_so():
-    flow = build(intents=({"intent": "ADD_SCHEME"},))
+@pytest.mark.parametrize("intent", ["ADD_SCHEME", "FARM_QUESTION"])
+async def test_staff_are_kept_to_records_and_accounts(intent):
+    flow = build(intents=({"intent": intent},))
     reply = await flow.container.chat.chat(AGENT, message("add a scheme"))
-    assert reply.outcome == ChatOutcome.REPLY
-    assert "not available" in reply.message
+    assert reply.outcome == ChatOutcome.REFUSED
+    assert "only help with farmer records" in reply.message
 
 
 async def test_unknown_intent_from_the_model_is_treated_as_no_fit():
@@ -244,7 +246,7 @@ async def test_another_persons_thread_is_not_found():
 async def test_hindi_conversation_replies_in_hindi():
     flow = build(intents=({"intent": "OTHER"},))
     reply = await flow.container.chat.chat(AGENT, message(language=Language.HI))
-    assert "क्षमा" in reply.message
+    assert "केवल किसान के रिकॉर्ड" in reply.message
 
 
 async def test_field_entry_is_summarised_and_saved():

@@ -116,12 +116,12 @@ async def test_history_is_kept_per_farmer_and_feeds_the_next_answer():
     assert await flow.container.chat.history(AGENT) == []
 
 
-async def test_a_staff_member_may_ask_a_farm_question_without_farmer_data():
+async def test_a_staff_member_is_not_given_farming_advice():
     flow = make_flow(
         ScriptedLlm(IntentResult=[{"intent": "FARM_QUESTION"}], FarmAnswer=[GOOD]), FakeTools()
     )
     reply = await ask(flow, "When should wheat be sown?", actor=AGENT)
-    assert reply.message.startswith("Sow wheat")
+    assert reply.outcome == ChatOutcome.REFUSED
     assert flow.tools.context_requests == []
 
 

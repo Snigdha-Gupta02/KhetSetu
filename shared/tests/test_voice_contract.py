@@ -36,3 +36,10 @@ def test_a_recording_over_the_limit_is_refused():
     )
     with pytest.raises(ValidationError):
         VoiceRequest(audio=too_big)
+
+
+def test_the_words_added_by_the_screen_are_kept_short():
+    clip = AudioClip.from_bytes(b"RIFFwave", "audio/wav")
+    assert VoiceRequest(audio=clip, context="Expense for farmer Ramesh:").context
+    with pytest.raises(ValueError):
+        VoiceRequest(audio=clip, context="x" * 151)
