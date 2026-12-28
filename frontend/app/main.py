@@ -23,13 +23,14 @@ from app.controllers.scheme_controller import SchemeController
 from app.core.chat_session import ChatSession
 from app.core.config import FrontendSettings
 from app.core.session_manager import SessionManager
-from app.views.admin_views import render_agents_view, render_master_view
+from app.views.admin_views import render_agents_view
 from app.views.ask_view import render_ask_view
 from app.views.balance_sheet_view import render_balance_sheet_view
 from app.views.farmer_records_view import render_records_view
 from app.views.home_view import render_home_view
 from app.views.inbox_view import render_agent_inbox_view, render_inbox_view
 from app.views.login_view import render_login_view
+from app.views.master_view import render_master_view
 from app.views.my_money_view import render_my_money_view
 from app.views.records_page import render_records_page
 from app.views.register_view import render_register_view

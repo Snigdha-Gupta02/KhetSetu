@@ -11,8 +11,6 @@ import streamlit as st
 from app.controllers.outcome import Outcome
 from app.views.form_helpers import pick, report
 
-CORRECTION_KEY = "correction"
-
 
 @dataclass(frozen=True)
 class Correctable:
@@ -23,21 +21,19 @@ class Correctable:
     cancel: Callable[[Any, str], Outcome]
 
 
-def render_correction(options: dict[str, Correctable]) -> None:
+def render_correction(options: dict[str, Correctable], key: str = "correction") -> None:
     """Let the agent cancel a wrong record; it stays on file but no longer counts."""
     with st.expander("Correct a mistake"):
         st.caption(
             "A wrong record is not deleted. It is marked as cancelled, with your reason, "
             "and no longer counts in the totals."
         )
-        kind = st.selectbox(
-            "What was entered wrongly?", list(options), key=f"{CORRECTION_KEY}_kind"
-        )
+        kind = st.selectbox("What was entered wrongly?", list(options), key=f"{key}_kind")
         choice = options[kind]
-        record = pick("Which one?", choice.records, choice.describe, key=f"{CORRECTION_KEY}_{kind}")
+        record = pick("Which one?", choice.records, choice.describe, key=f"{key}_{kind}")
         if record is None:
             st.caption("Nothing to correct here")
             return
-        reason = st.text_input("Why is it wrong?", key=f"{CORRECTION_KEY}_reason")
-        if st.button("Cancel this record", key=f"{CORRECTION_KEY}_button"):
+        reason = st.text_input("Why is it wrong?", key=f"{key}_reason")
+        if st.button("Cancel this record", key=f"{key}_button"):
             report(choice.cancel(record, reason))
