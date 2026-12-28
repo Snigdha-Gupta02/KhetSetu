@@ -13,3 +13,38 @@ instructions will be added once the first phase is complete.
 ## Stack
 
 Python, FastAPI, Streamlit, LangGraph, Google Gemini and PostgreSQL.
+
+## Run it (Phase 1)
+
+Needs Python 3.11+ and a PostgreSQL server.
+
+```
+python -m venv .venv
+.venv\Scripts\activate
+pip install fastapi "uvicorn[standard]" "sqlalchemy[asyncio]" asyncpg alembic pydantic pydantic-settings httpx streamlit pytest pytest-asyncio ruff
+pip install -e shared
+copy .env.example .env
+```
+
+Fill `.env` (database URLs, `JWT_SECRET`, `INTERNAL_API_KEY`, service URLs, `ADMIN_USERNAME`, `ADMIN_PASSWORD`). Create two empty databases, one for the app and one for tests.
+
+```
+cd services/core-service
+python -m alembic upgrade head
+python -m app.cli.seed_admin
+python -m uvicorn app.main:create_app --factory --port 8001
+
+cd services/gateway
+python -m uvicorn app.main:create_app --factory --port 8000
+
+cd frontend
+python -m streamlit run app/main.py
+```
+
+## Checks
+
+```
+python scripts/run_checks.py
+```
+
+Runs ruff, the size limits (function 50 lines, class 200, file 400) and every test suite. Repository tests use `TEST_DATABASE_URL` and are skipped when it is empty.
