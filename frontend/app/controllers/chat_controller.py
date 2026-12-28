@@ -35,32 +35,34 @@ class ChatController:
         self._session = session
         self._chat_session = chat_session
 
-    def send_message(self, text: str, language: Language) -> str | None:
-        """Send a message; return an error message, or None on success."""
+    def send_message(self, text: str, language: Language, context: str = "") -> str | None:
+        """Send a message after the words the screen adds; return an error, or None on success."""
+        full_text = f"{context} {text}".strip()
 
         def send(token: str) -> ChatResponse:
             request = ChatRequest(
-                message=text, thread_id=self._chat_session.thread_id(), language=language
+                message=full_text, thread_id=self._chat_session.thread_id(), language=language
             )
-            self._chat_session.add_user_message(text)
+            self._chat_session.add_user_message(full_text)
             return self._chat_api.send(token, request)
 
         return self._run(send)
 
-    def send_voice(self, recording: bytes, language: Language) -> str | None:
-        """Send a recording; return an error message, or None on success."""
+    def send_voice(self, recording: bytes, language: Language, context: str = "") -> str | None:
+        """Send a recording after the words the screen adds; return an error, or None."""
         try:
             request = VoiceRequest(
                 audio=AudioClip.from_bytes(recording, RECORDING_TYPE),
                 thread_id=self._chat_session.thread_id(),
                 language=language,
+                context=context,
             )
         except ValidationError:
             return RECORDING_REFUSED
 
         def send(token: str) -> ChatResponse:
             response = self._chat_api.voice(token, request)
-            self._chat_session.add_user_message(response.transcript)
+            self._chat_session.add_user_message(f"{context} {response.transcript}".strip())
             self._chat_session.set_speech(response.speech)
             if response.speech is None:
                 self._chat_session.set_notice(SPEECH_UNAVAILABLE)

@@ -179,3 +179,29 @@ def test_clearing_the_chat_starts_a_new_conversation():
     assert chat.history() == [] and chat.thread_id() is None
     assert chat.spoken_reply(1) is None and chat.is_history_loaded()
     assert not chat.is_waiting_for_answer()
+
+
+def test_the_farmer_and_kind_chosen_on_screen_go_in_front_of_what_is_typed():
+    seen = {}
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        seen["body"] = request.read()
+        return httpx.Response(200, json=reply("CONFIRMATION", "Save?"))
+
+    controller, chat, _, _ = build(handler)
+    controller.send_message("North Field, urea, 1350", Language.EN, "Expense for farmer Ramesh:")
+    assert b"Expense for farmer Ramesh: North Field, urea, 1350" in seen["body"]
+    assert chat.history()[0] == (USER, "Expense for farmer Ramesh: North Field, urea, 1350")
+
+
+def test_a_spoken_entry_carries_the_same_opening_words():
+    seen = {}
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        seen["body"] = request.read()
+        return httpx.Response(200, json=VOICE_REPLY)
+
+    controller, chat, _, _ = build(handler)
+    controller.send_voice(b"RIFFwave", Language.EN, "Field for farmer Ramesh:")
+    assert b'"context":"Field for farmer Ramesh:"' in seen["body"]
+    assert chat.history()[0] == (USER, "Field for farmer Ramesh: When should I sow wheat?")
