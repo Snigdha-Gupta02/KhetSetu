@@ -3,7 +3,7 @@ name = "khetsetu-shared"
 version = "0.1.0"
 description = "Contracts and utilities shared by KhetSetu services"
 requires-python = ">=3.11"
-dependencies = ["fastapi", "pydantic"]
+dependencies = ["fastapi", "pydantic", "pydantic-settings", "sqlalchemy[asyncio]", "asyncpg", "httpx"]
 
 [build-system]
 requires = ["setuptools>=68"]

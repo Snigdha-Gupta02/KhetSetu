@@ -4,14 +4,13 @@ from __future__ import annotations
 
 from khetsetu_shared.contracts.auth import FarmerLoginRequest, StaffLoginRequest
 from khetsetu_shared.contracts.common import Actor
-
-from app.clients.core_http import CoreHttp
+from khetsetu_shared.service_http import ServiceHttp
 
 
 class AuthClient:
     """Asks the core service to verify credentials."""
 
-    def __init__(self, core_http: CoreHttp) -> None:
+    def __init__(self, core_http: ServiceHttp) -> None:
         """Use the shared transport."""
         self._core_http = core_http
 

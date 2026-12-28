@@ -1,0 +1,164 @@
+from datetime import UTC, datetime, timedelta
+from uuid import uuid4
+
+from app.domain.enums import ThreadStatus
+from app.domain.thread import AgentCall
+from khetsetu_shared.contracts.common import Actor, Role
+from khetsetu_shared.contracts.farm import FieldRead
+from khetsetu_shared.contracts.master import CropRead
+from khetsetu_shared.contracts.people import FarmerRead
+from khetsetu_shared.testing import FARMER_BODY
+
+AGENT = Actor(id=uuid4(), role=Role.AGENT)
+ADMIN = Actor(id=uuid4(), role=Role.ADMIN)
+FARMER = Actor(id=uuid4(), role=Role.FARMER)
+START = datetime(2026, 1, 10, 9, 0, tzinfo=UTC)
+
+
+class ScriptedLlm:
+    def __init__(self, **answers) -> None:
+        self.answers = {name: list(items) for name, items in answers.items()}
+        self.calls = []
+
+    async def structured(self, schema, system_prompt, user_text):
+        self.calls.append((schema.__name__, user_text))
+        item = self.answers[schema.__name__].pop(0)
+        if isinstance(item, Exception):
+            raise item
+        return schema.model_validate(item) if isinstance(item, dict) else item
+
+    def count(self, schema_name: str) -> int:
+        return sum(1 for name, _ in self.calls if name == schema_name)
+
+
+def farmer(name: str) -> FarmerRead:
+    values = {k: v for k, v in FARMER_BODY.items() if k != "pin"}
+    return FarmerRead(
+        id=uuid4(),
+        agent_id=AGENT.id,
+        created_at=START,
+        annual_income=None,
+        **{**values, "name": name, "phone": f"9{uuid4().int % 10**9:09d}"},
+    )
+
+
+class FakeTools:
+    def __init__(self, farmers=(), fields=(), crops=()) -> None:
+        self.farmers = list(farmers)
+        self.fields = list(fields)
+        self.crops = list(crops)
+        self.created = []
+        self.save_error = None
+
+    async def list_farmers(self, actor):
+        return self.farmers
+
+    async def list_fields(self, actor, farmer_id):
+        return self.fields
+
+    async def list_crops(self, actor):
+        return self.crops
+
+    async def create_expense(self, actor, farmer_id, data):
+        return self._save("expense", actor, farmer_id, data)
+
+    async def create_field(self, actor, farmer_id, data):
+        return self._save("field", actor, farmer_id, data)
+
+    async def create_crop_cycle(self, actor, field_id, data):
+        return self._save("cycle", actor, field_id, data)
+
+    def _save(self, kind, actor, parent_id, data):
+        if self.save_error is not None:
+            raise self.save_error
+        self.created.append((kind, actor, parent_id, data))
+
+
+def field(name: str) -> FieldRead:
+    return FieldRead(
+        id=uuid4(),
+        farmer_id=uuid4(),
+        name=name,
+        area_acres="1.50",
+        soil="LOAMY",
+        irrigation="CANAL",
+        created_at=START,
+    )
+
+
+def crop(name: str) -> CropRead:
+    return CropRead(
+        id=uuid4(),
+        name=name,
+        family="Grass",
+        suitable_seasons=["RABI"],
+        suitable_soils=["LOAMY"],
+        water_need="MEDIUM",
+        duration_days=120,
+    )
+
+
+class ManualTime:
+    def __init__(self) -> None:
+        self.now = START
+
+    def __call__(self) -> datetime:
+        return self.now
+
+    def advance(self, **delta) -> None:
+        self.now += timedelta(**delta)
+
+
+class MemoryStore:
+    def __init__(self, clock: ManualTime) -> None:
+        self.clock = clock
+        self.threads: dict = {}
+        self.logs: list = []
+
+    def unit_of_work(self):
+        return MemoryUnitOfWork(self)
+
+
+class MemoryUnitOfWork:
+    def __init__(self, store: MemoryStore) -> None:
+        self.threads = MemoryThreads(store)
+        self.logs = MemoryLogs(store)
+
+    async def __aenter__(self):
+        return self
+
+    async def __aexit__(self, *error):
+        return None
+
+
+class MemoryThreads:
+    def __init__(self, store: MemoryStore) -> None:
+        self._store = store
+
+    async def find(self, thread_id):
+        return self._store.threads.get(thread_id)
+
+    async def save(self, thread):
+        stamped = thread.model_copy(update={"updated_at": self._store.clock()})
+        self._store.threads[thread.id] = stamped
+
+    async def claim_for_confirmation(self, thread_id, actor_id, not_before):
+        thread = self._store.threads.get(thread_id)
+        if (
+            thread is None
+            or thread.actor_id != actor_id
+            or thread.status != ThreadStatus.AWAITING_CONFIRMATION
+            or thread.updated_at < not_before
+        ):
+            return None
+        claimed = thread.model_copy(update={"status": ThreadStatus.CONFIRMING})
+        self._store.threads[thread_id] = claimed
+        return claimed
+
+
+class MemoryLogs:
+    def __init__(self, store: MemoryStore) -> None:
+        self._store = store
+
+    async def add_calls(self, thread_id, actor, calls: list[AgentCall]):
+        self._store.logs.extend((thread_id, actor.id, call) for call in calls)

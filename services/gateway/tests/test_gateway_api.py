@@ -80,6 +80,7 @@ def client(core, codec):
         expenses=core,
         crops=core,
         seasons=core,
+        chat=core,
     )
     app = create_app(build_settings(max_page_size=10), container)
     return TestClient(app, raise_server_exceptions=False)
@@ -98,6 +99,7 @@ def test_login_returns_token_that_identifies_the_user(client):
     assert client.get("/api/v1/auth/me", headers=headers).json() == {
         "id": str(AGENT.id),
         "role": "AGENT",
+        "source": "FORM",
     }
 
 

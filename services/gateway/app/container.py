@@ -5,17 +5,20 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 import httpx
+from khetsetu_shared.service_http import ServiceHttp
 
 from app.clients.agent_client import AgentClient
+from app.clients.ai_client import AiClient
 from app.clients.auth_client import AuthClient
-from app.clients.core_http import CoreHttp
 from app.clients.expense_client import ExpenseClient
 from app.clients.farmer_client import FarmerClient
 from app.clients.field_client import CycleClient, FieldClient
 from app.clients.master_client import CropClient, SeasonClient
+from app.core.concurrency_limiter import ConcurrencyLimiter
 from app.core.config import GatewaySettings
 from app.core.token_codec import TokenCodec
 from app.services.auth_service import AuthService
+from app.services.chat_service import ChatService
 
 
 @dataclass(frozen=True)
@@ -31,11 +34,22 @@ class GatewayContainer:
     expenses: ExpenseClient
     crops: CropClient
     seasons: SeasonClient
+    chat: ChatService
 
 
-def build_container(settings: GatewaySettings, http_client: httpx.AsyncClient) -> GatewayContainer:
-    """Wire the real services from settings and an HTTP client for the core service."""
-    core_http = CoreHttp(http_client, settings.internal_api_key.get_secret_value())
+def build_container(
+    settings: GatewaySettings, core_client: httpx.AsyncClient, ai_client: httpx.AsyncClient
+) -> GatewayContainer:
+    """Wire the real services from settings and the HTTP clients of the other services."""
+    core_http = ServiceHttp(
+        core_client, settings.internal_api_key.get_secret_value(), "Core service"
+    )
+    ai_http = ServiceHttp(
+        ai_client, settings.internal_api_key.get_secret_value(), "AI orchestrator"
+    )
+    limiter = ConcurrencyLimiter(
+        settings.max_concurrent_llm_calls, settings.llm_capacity_wait_seconds
+    )
     token_codec = TokenCodec(settings.jwt_secret.get_secret_value(), settings.token_ttl_seconds)
     return GatewayContainer(
         token_codec=token_codec,
@@ -47,4 +61,5 @@ def build_container(settings: GatewaySettings, http_client: httpx.AsyncClient) -
         expenses=ExpenseClient(core_http),
         crops=CropClient(core_http),
         seasons=SeasonClient(core_http),
+        chat=ChatService(AiClient(ai_http), limiter),
     )

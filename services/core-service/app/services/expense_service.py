@@ -17,6 +17,7 @@ from app.services.farmer_access import FarmerAccessGuard
 
 logger = logging.getLogger(__name__)
 
+EXPENSE_ENTITY = "expense"
 DUPLICATE_WARNING = "An expense with the same category, amount and date already exists"
 
 
@@ -53,6 +54,7 @@ class ExpenseService:
                 require_confirmation([DUPLICATE_WARNING], data.acknowledge_warnings)
             expense = await unit_of_work.expenses.add_expense(farmer_id, data, actor.id)
             created = ExpenseRead.model_validate(expense)
+            await unit_of_work.audit.record_creation(actor, EXPENSE_ENTITY, created.id)
         logger.info("Expense %s created by %s", created.id, actor.id)
         return created
 

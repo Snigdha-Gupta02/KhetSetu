@@ -6,13 +6,14 @@ import uuid
 from decimal import Decimal
 
 from khetsetu_shared.contracts.common import Gender, LandOwnership, Language, SocialCategory
+from khetsetu_shared.database import enum_column
 from sqlalchemy import ForeignKey, Integer, Numeric, String
 from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.core.constants import SCHEMA_NAME
 from app.models.base import Base, LoginGuardMixin, RecordMixin
-from app.models.columns import HASH_LENGTH, enum_column
+from app.models.columns import HASH_LENGTH
 
 NAME_LENGTH = 120
 PLACE_LENGTH = 100

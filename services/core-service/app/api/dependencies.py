@@ -7,9 +7,14 @@ from typing import Annotated
 from uuid import UUID
 
 from fastapi import Depends, Header, Query, Request
-from khetsetu_shared.contracts.common import DEFAULT_PAGE_SIZE, Actor, PageRequest, Role
+from khetsetu_shared.contracts.common import DEFAULT_PAGE_SIZE, Actor, PageRequest, Role, Source
 from khetsetu_shared.errors import AuthenticationError
-from khetsetu_shared.headers import ACTOR_ID_HEADER, ACTOR_ROLE_HEADER, INTERNAL_KEY_HEADER
+from khetsetu_shared.headers import (
+    ACTOR_ID_HEADER,
+    ACTOR_ROLE_HEADER,
+    ACTOR_SOURCE_HEADER,
+    INTERNAL_KEY_HEADER,
+)
 
 from app.container import ServiceContainer
 
@@ -32,11 +37,12 @@ def require_internal_key(
 def get_actor(
     actor_id: Annotated[UUID | None, Header(alias=ACTOR_ID_HEADER)] = None,
     actor_role: Annotated[Role | None, Header(alias=ACTOR_ROLE_HEADER)] = None,
+    actor_source: Annotated[Source, Header(alias=ACTOR_SOURCE_HEADER)] = Source.FORM,
 ) -> Actor:
     """Return the person the gateway verified for this call."""
     if actor_id is None or actor_role is None:
         raise AuthenticationError("Missing caller identity")
-    return Actor(id=actor_id, role=actor_role)
+    return Actor(id=actor_id, role=actor_role, source=actor_source)
 
 
 def get_page_request(

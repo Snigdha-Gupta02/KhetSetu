@@ -1,0 +1,51 @@
+"""Typed access to the conversation kept for one logged-in browser session."""
+
+from __future__ import annotations
+
+from collections.abc import MutableMapping
+from typing import Any
+from uuid import UUID
+
+from khetsetu_shared.contracts.chat import ChatOutcome, ChatResponse
+
+from app.core.session_manager import CHAT_PREFIX
+
+HISTORY_KEY = f"{CHAT_PREFIX}history"
+THREAD_KEY = f"{CHAT_PREFIX}thread_id"
+WAITING_KEY = f"{CHAT_PREFIX}waiting"
+USER = "user"
+ASSISTANT = "assistant"
+
+
+class ChatSession:
+    """Reads and writes the chat state in Streamlit's session state."""
+
+    def __init__(self, storage: MutableMapping[str, Any]) -> None:
+        """Use the given mapping as storage (``st.session_state`` in the app)."""
+        self._storage = storage
+
+    def history(self) -> list[tuple[str, str]]:
+        """Return the messages shown so far as (speaker, text)."""
+        return self._storage.setdefault(HISTORY_KEY, [])
+
+    def thread_id(self) -> UUID | None:
+        """Return the open conversation, if any."""
+        return self._storage.get(THREAD_KEY)
+
+    def is_waiting_for_answer(self) -> bool:
+        """Return True while a summary waits for Yes or No."""
+        return bool(self._storage.get(WAITING_KEY))
+
+    def add_user_message(self, text: str) -> None:
+        """Show what the person typed."""
+        self.history().append((USER, text))
+
+    def apply(self, response: ChatResponse) -> None:
+        """Show the reply and remember where the conversation stands."""
+        self.history().append((ASSISTANT, response.message))
+        self._storage[THREAD_KEY] = response.thread_id
+        self._storage[WAITING_KEY] = response.outcome == ChatOutcome.CONFIRMATION
+
+    def stop_waiting(self) -> None:
+        """Forget a summary that can no longer be answered."""
+        self._storage[WAITING_KEY] = False

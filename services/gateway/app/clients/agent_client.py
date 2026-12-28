@@ -4,14 +4,13 @@ from __future__ import annotations
 
 from khetsetu_shared.contracts.common import Actor, Page, PageRequest
 from khetsetu_shared.contracts.people import AgentCreate, AgentRead
-
-from app.clients.core_http import CoreHttp
+from khetsetu_shared.service_http import ServiceHttp
 
 
 class AgentClient:
     """Creates and lists field agents on behalf of an actor."""
 
-    def __init__(self, core_http: CoreHttp) -> None:
+    def __init__(self, core_http: ServiceHttp) -> None:
         """Use the shared transport."""
         self._core_http = core_http
 
