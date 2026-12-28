@@ -13,7 +13,7 @@ from khetsetu_shared.logging_setup import configure_logging
 from khetsetu_shared.middleware import RequestIdMiddleware
 
 from app.api.dependencies import require_internal_key
-from app.api.routers import chat_router
+from app.api.routers import chat_router, scheme_router
 from app.container import ServiceContainer, build_container
 from app.core.config import AiSettings
 from app.core.database import build_database
@@ -53,6 +53,7 @@ def create_app(
     app.state.internal_api_key = settings.internal_api_key.get_secret_value()
     internal = APIRouter(prefix=INTERNAL_PREFIX, dependencies=[Depends(require_internal_key)])
     internal.include_router(chat_router.router)
+    internal.include_router(scheme_router.router)
     app.include_router(internal)
     register_exception_handlers(app)
     app.add_middleware(RequestIdMiddleware)

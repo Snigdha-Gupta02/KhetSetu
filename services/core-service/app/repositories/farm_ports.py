@@ -118,6 +118,10 @@ class CycleStore(Protocol):
         """Count the field's active crop cycles."""
         ...
 
+    async def crop_names_for_farmers(self, farmer_ids: list[UUID]) -> dict[UUID, set[str]]:
+        """Return the names of the crops on each farmer's active crop cycles."""
+        ...
+
     async def void(self, cycle_id: UUID, reason: str) -> None:
         """Void the crop cycle."""
         ...

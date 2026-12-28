@@ -16,11 +16,13 @@ from app.clients.field_client import CycleClient, FieldClient
 from app.clients.income_client import IncomeClient
 from app.clients.master_client import CropClient, SeasonClient
 from app.clients.report_client import ReportClient
+from app.clients.scheme_client import NotificationClient, SchemeClient
 from app.core.concurrency_limiter import ConcurrencyLimiter
 from app.core.config import GatewaySettings
 from app.core.token_codec import TokenCodec
 from app.services.auth_service import AuthService
 from app.services.chat_service import ChatService
+from app.services.scheme_proposal_service import SchemeProposalService
 
 
 @dataclass(frozen=True)
@@ -39,6 +41,9 @@ class GatewayContainer:
     incomes: IncomeClient
     reports: ReportClient
     chat: ChatService
+    schemes: SchemeClient
+    notifications: NotificationClient
+    scheme_proposals: SchemeProposalService
 
 
 def build_container(
@@ -54,6 +59,7 @@ def build_container(
     limiter = ConcurrencyLimiter(
         settings.max_concurrent_llm_calls, settings.llm_capacity_wait_seconds
     )
+    ai = AiClient(ai_http)
     token_codec = TokenCodec(settings.jwt_secret.get_secret_value(), settings.token_ttl_seconds)
     return GatewayContainer(
         token_codec=token_codec,
@@ -67,5 +73,8 @@ def build_container(
         seasons=SeasonClient(core_http),
         incomes=IncomeClient(core_http),
         reports=ReportClient(core_http),
-        chat=ChatService(AiClient(ai_http), limiter),
+        chat=ChatService(ai, limiter),
+        schemes=SchemeClient(core_http),
+        notifications=NotificationClient(core_http),
+        scheme_proposals=SchemeProposalService(ai, limiter),
     )

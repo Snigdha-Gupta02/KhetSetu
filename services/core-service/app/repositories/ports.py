@@ -7,7 +7,7 @@ from decimal import Decimal
 from typing import Protocol
 from uuid import UUID
 
-from khetsetu_shared.contracts.common import Role
+from khetsetu_shared.contracts.common import Gender, Language, Role, SocialCategory
 from khetsetu_shared.contracts.people import FarmerCreate
 
 from app.domain.login import LoginRecord, LoginState
@@ -27,7 +27,14 @@ class FarmerRecord(Protocol):
 
     id: UUID
     agent_id: UUID
+    name: str
+    state: str
+    language: Language
+    age: int
+    gender: Gender
+    social_category: SocialCategory
     total_land_acres: Decimal
+    annual_income: Decimal | None
 
 
 class LoginStore(Protocol):

@@ -142,6 +142,51 @@ class CycleStatus(StrEnum):
     COMPLETED = "COMPLETED"
 
 
+class SchemeLevel(StrEnum):
+    """Who runs a scheme."""
+
+    CENTRAL = "CENTRAL"
+    STATE = "STATE"
+
+
+class SchemeStatus(StrEnum):
+    """Where a scheme is in its life (SCH-3)."""
+
+    DRAFT = "DRAFT"
+    APPROVED = "APPROVED"
+    CLOSED = "CLOSED"
+
+
+class MatchResult(StrEnum):
+    """Whether a farmer qualifies for a scheme (SCH-4)."""
+
+    ELIGIBLE = "ELIGIBLE"
+    MAYBE = "MAYBE"
+    NOT_ELIGIBLE = "NOT_ELIGIBLE"
+
+
+class MatchResponse(StrEnum):
+    """What came of a match for a farmer (SCH-8)."""
+
+    APPLIED = "APPLIED"
+    NOT_INTERESTED = "NOT_INTERESTED"
+
+
+class NotificationType(StrEnum):
+    """Kinds of notification (NTF-4)."""
+
+    SEASON_REMINDER = "SEASON_REMINDER"
+    SCHEME_MATCH = "SCHEME_MATCH"
+    AGENT_TASK = "AGENT_TASK"
+
+
+class NotificationStatus(StrEnum):
+    """Whether a notification was opened (NTF-7)."""
+
+    UNREAD = "UNREAD"
+    READ = "READ"
+
+
 class Actor(BaseModel):
     """The verified person behind a request."""
 

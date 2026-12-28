@@ -83,6 +83,9 @@ def client(core, codec):
         incomes=core,
         reports=core,
         chat=core,
+        schemes=core,
+        notifications=core,
+        scheme_proposals=core,
     )
     app = create_app(build_settings(max_page_size=10), container)
     return TestClient(app, raise_server_exceptions=False)
