@@ -14,6 +14,7 @@ from khetsetu_shared.request_context import REQUEST_ID_HEADER, accept_request_id
     [
         (errors.NotFoundError("x"), HTTPStatus.NOT_FOUND),
         (errors.ConflictError("x"), HTTPStatus.CONFLICT),
+        (errors.ConfirmationRequiredError("x"), HTTPStatus.CONFLICT),
         (errors.AuthenticationError("x"), HTTPStatus.UNAUTHORIZED),
         (errors.AccountLockedError("x"), HTTPStatus.LOCKED),
         (errors.PermissionDeniedError("x"), HTTPStatus.FORBIDDEN),

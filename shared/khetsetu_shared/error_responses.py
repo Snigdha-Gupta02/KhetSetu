@@ -21,6 +21,7 @@ STATUS_BY_ERROR: dict[type[errors.AppError], HTTPStatus] = {
     errors.PermissionDeniedError: HTTPStatus.FORBIDDEN,
     errors.NotFoundError: HTTPStatus.NOT_FOUND,
     errors.ConflictError: HTTPStatus.CONFLICT,
+    errors.ConfirmationRequiredError: HTTPStatus.CONFLICT,
     errors.PayloadTooLargeError: HTTPStatus.REQUEST_ENTITY_TOO_LARGE,
     errors.RateLimitError: HTTPStatus.TOO_MANY_REQUESTS,
     errors.CapacityError: HTTPStatus.SERVICE_UNAVAILABLE,
