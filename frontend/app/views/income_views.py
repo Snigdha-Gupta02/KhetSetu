@@ -1,4 +1,4 @@
-"""Agent screens for incomes: the entry form and the list with void."""
+"""Agent screens for incomes: the entry form and the general cost setting."""
 
 from __future__ import annotations
 
@@ -12,9 +12,7 @@ from app.controllers.outcome import Outcome
 from app.views.form_helpers import (
     load_page,
     render_pending_warning,
-    render_void_form,
     report,
-    show_table,
     submit_values,
 )
 
@@ -53,18 +51,6 @@ def sale_fields(agent: AgentController, farmer: FarmerRead) -> dict:
         "price": st.number_input("Price per unit", min_value=0.0, step=1.0) or None,
         "buyer": st.text_input("Buyer (optional)") or None,
     }
-
-
-def render_incomes_tab(money: MoneyController, farmer: FarmerRead) -> None:
-    """List a farmer's incomes, with a void option."""
-    incomes = load_page(lambda: money.list_incomes(farmer.id))
-    show_table(incomes, "No incomes recorded")
-    render_void_form(
-        "an income",
-        incomes,
-        lambda income: f"{income.date} {income.type} {income.amount}",
-        lambda income, why: money.void_income(income.id, why),
-    )
 
 
 def render_general_cost_setting(money: MoneyController) -> None:

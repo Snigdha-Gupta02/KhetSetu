@@ -22,6 +22,7 @@ from app.controllers.outcome import Outcome
 from app.controllers.scheme_controller import SchemeController
 from app.core.pdf_reader import PdfReadError, read_pdf_text
 from app.views.form_helpers import load_page, pick, report
+from app.views.rules_text import NO_RESTRICTION, describe_rules
 from app.views.scheme_rules_form import STATES, render_rules_form
 
 DEFAULT_DEADLINE_DAYS = 90
@@ -89,10 +90,13 @@ def render_rules_tab(schemes: SchemeController, role: Role) -> None:
     if scheme is None:
         return
     st.caption(f"Status: {scheme.status}")
-    with st.expander("Scheme text"):
+    if scheme.description:
+        st.write(scheme.description)
+    with st.expander("Full scheme text"):
         st.text(scheme.source_text)
     saved = _saved_rules(schemes, scheme)
     if scheme.status != SchemeStatus.DRAFT:
+        st.subheader("Who can get this scheme")
         _show_rules(saved)
         if role == Role.ADMIN and scheme.status == SchemeStatus.APPROVED:
             _admin_button("Close scheme", lambda: schemes.close(scheme.id))
@@ -137,7 +141,8 @@ def _show_rules(rules: SchemeRules | None) -> None:
     if rules is None:
         st.info("No rules were saved")
     else:
-        st.json(rules.model_dump(mode="json", exclude_defaults=True))
+        for line in describe_rules(rules) or [NO_RESTRICTION]:
+            st.markdown(f"- {line}")
 
 
 def _admin_button(label: str, action: Callable[[], Outcome]) -> None:
