@@ -5,7 +5,7 @@ from __future__ import annotations
 from typing import TypeVar
 from uuid import UUID
 
-from khetsetu_shared.contracts.common import Actor, Page, Source
+from khetsetu_shared.contracts.common import Actor, Page, Season, Source
 from khetsetu_shared.contracts.farm import (
     CycleCreate,
     CycleRead,
@@ -16,6 +16,7 @@ from khetsetu_shared.contracts.farm import (
 )
 from khetsetu_shared.contracts.master import CropRead
 from khetsetu_shared.contracts.people import FarmerRead
+from khetsetu_shared.contracts.report import BalanceReport
 from khetsetu_shared.service_http import ServiceHttp
 from pydantic import BaseModel
 
@@ -29,6 +30,7 @@ LIST_CROPS = "list_crops"
 CREATE_EXPENSE = "create_expense"
 CREATE_FIELD = "create_field"
 CREATE_CROP_CYCLE = "create_crop_cycle"
+GET_BALANCE_SHEET = "get_balance_sheet"
 
 
 class CoreTools:
@@ -49,6 +51,19 @@ class CoreTools:
     async def list_crops(self, actor: Actor) -> list[CropRead]:
         """List the crop master list."""
         return await self._fetch_all("/crops", CropRead, actor)
+
+    async def get_balance_sheet(
+        self, actor: Actor, farmer_id: UUID, season: Season | None, year: int | None
+    ) -> BalanceReport:
+        """Fetch the profit and loss that the calculator worked out."""
+        params = {
+            key: value
+            for key, value in {"season": season and season.value, "year": year}.items()
+            if value is not None
+        }
+        path = f"/farmers/{farmer_id}/balance-sheet"
+        payload = await self._http.send("GET", path, actor=_as_chat(actor), params=params)
+        return BalanceReport.model_validate(payload)
 
     async def create_expense(
         self, actor: Actor, farmer_id: UUID, data: ExpenseCreate

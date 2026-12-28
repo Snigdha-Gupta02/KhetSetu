@@ -5,6 +5,7 @@ from app.container import ServiceContainer, build_container
 from app.repositories.unit_of_work import DatabaseUnitOfWork
 from khetsetu_shared.contracts.common import Actor, Role
 from khetsetu_shared.contracts.farm import CycleCreate, ExpenseCreate, FieldCreate
+from khetsetu_shared.contracts.income import IncomeCreate
 from khetsetu_shared.contracts.master import CropCreate
 
 from tests.conftest import build_settings
@@ -78,3 +79,12 @@ async def create_world(database, migrated_database: str) -> World:
         farmer=Actor(id=farmer.id, role=Role.FARMER),
         crop_id=crop.id,
     )
+
+
+def income_body(**changes) -> IncomeCreate:
+    values = {
+        "type": "SUBSIDY",
+        "amount": "2000.00",
+        "date": date(2026, 4, 1),
+    }
+    return IncomeCreate(**{**values, **changes})

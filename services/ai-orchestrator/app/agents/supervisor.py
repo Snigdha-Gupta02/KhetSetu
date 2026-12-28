@@ -9,7 +9,7 @@ from khetsetu_shared.contracts.chat import ChatOutcome
 from khetsetu_shared.errors import AppError
 
 from app.agents.entry_draft import IntentResult
-from app.agents.routing import IMPLEMENTED_AGENTS, INTENT_AGENT, ROLE_AGENTS
+from app.agents.routing import AGENT_NODES, DATA_ENTRY_NODE, INTENT_AGENT, ROLE_AGENTS
 from app.agents.state import ChatState, Reply
 from app.domain.enums import AgentName, Intent
 from app.domain.thread import AgentCall
@@ -20,7 +20,7 @@ from app.prompts.library import PromptLibrary
 logger = logging.getLogger(__name__)
 
 LINE_SEPARATOR = "\n"
-DATA_ENTRY_NODE = "extract"
+CLASSIFY_NODE = "classify"
 REFUSE_NODE = "refuse"
 END_NODE = "end"
 
@@ -60,17 +60,18 @@ class Supervisor:
 
     @staticmethod
     def next_after_start(state: ChatState) -> str:
-        """Continue an open question without classifying again; otherwise classify."""
-        return DATA_ENTRY_NODE if state.is_continuing else "classify"
+        """Continue an open question with the same agent; otherwise classify."""
+        if state.is_continuing:
+            return AGENT_NODES.get(state.agent, DATA_ENTRY_NODE)
+        return CLASSIFY_NODE
 
     @staticmethod
     def next_after_classify(state: ChatState) -> str:
         """Hand the message to the data entry agent, or refuse."""
         if state.failure is not None:
             return END_NODE
-        allowed = state.agent in ROLE_AGENTS[state.actor.role]
-        if allowed and state.agent in IMPLEMENTED_AGENTS:
-            return DATA_ENTRY_NODE
+        if state.agent in ROLE_AGENTS[state.actor.role] and state.agent in AGENT_NODES:
+            return AGENT_NODES[state.agent]
         return REFUSE_NODE
 
     @staticmethod

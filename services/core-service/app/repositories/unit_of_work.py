@@ -11,12 +11,21 @@ from khetsetu_shared.database import DatabaseManager
 from app.repositories.audit_repository import AuditRepository
 from app.repositories.cycle_repository import CycleRepository
 from app.repositories.expense_repository import ExpenseRepository
-from app.repositories.farm_ports import AuditStore, CycleStore, ExpenseStore, FieldStore
+from app.repositories.farm_ports import (
+    AuditStore,
+    CycleStore,
+    ExpenseStore,
+    FieldStore,
+    IncomeStore,
+    SettingStore,
+)
 from app.repositories.farmer_repository import FarmerRepository
 from app.repositories.field_repository import FieldRepository
+from app.repositories.income_repository import IncomeRepository
 from app.repositories.master_ports import CropStore, SeasonStore
 from app.repositories.master_repositories import CropRepository, SeasonRepository
 from app.repositories.ports import FarmerStore, UserStore
+from app.repositories.setting_repository import SettingRepository
 from app.repositories.user_repository import UserRepository
 
 
@@ -31,6 +40,8 @@ class UnitOfWork(Protocol):
     crops: CropStore
     seasons: SeasonStore
     audit: AuditStore
+    incomes: IncomeStore
+    settings: SettingStore
 
     async def __aenter__(self) -> UnitOfWork:
         """Begin the transaction."""
@@ -57,6 +68,8 @@ class DatabaseUnitOfWork:
     crops: CropRepository
     seasons: SeasonRepository
     audit: AuditRepository
+    incomes: IncomeRepository
+    settings: SettingRepository
 
     def __init__(self, database: DatabaseManager) -> None:
         """Remember the manager that opens sessions."""
@@ -74,6 +87,8 @@ class DatabaseUnitOfWork:
         self.crops = CropRepository(session)
         self.seasons = SeasonRepository(session)
         self.audit = AuditRepository(session)
+        self.incomes = IncomeRepository(session)
+        self.settings = SettingRepository(session)
         return self
 
     async def __aexit__(

@@ -19,7 +19,9 @@ from app.api.routers import (
     expense_router,
     farmer_router,
     field_router,
+    income_router,
     master_router,
+    report_router,
 )
 from app.container import ServiceContainer, build_container
 from app.core.config import CoreSettings
@@ -64,6 +66,8 @@ def create_app(
         cycle_router,
         expense_router,
         master_router,
+        income_router,
+        report_router,
     ):
         internal.include_router(router.router)
     app.include_router(internal)

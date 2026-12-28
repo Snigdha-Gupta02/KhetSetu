@@ -80,6 +80,8 @@ def client(core, codec):
         expenses=core,
         crops=core,
         seasons=core,
+        incomes=core,
+        reports=core,
         chat=core,
     )
     app = create_app(build_settings(max_page_size=10), container)

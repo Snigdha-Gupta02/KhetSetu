@@ -10,6 +10,7 @@ import httpx
 from khetsetu_shared.database import DatabaseManager
 from khetsetu_shared.service_http import ServiceHttp
 
+from app.agents.balance_sheet_agent import BalanceSheetAgent
 from app.agents.chat_graph import build_chat_graph
 from app.agents.data_entry_agent import DataEntryAgent
 from app.agents.entry_kinds import build_entry_handlers
@@ -61,7 +62,8 @@ def build_services(
     prompts = PromptLibrary()
     handlers = build_entry_handlers(tools)
     data_entry = DataEntryAgent(llm, handlers, prompts, lambda: clock().date())
-    graph = build_chat_graph(Supervisor(llm, prompts), data_entry)
+    balance_sheet = BalanceSheetAgent(llm, tools, prompts)
+    graph = build_chat_graph(Supervisor(llm, prompts), data_entry, balance_sheet)
     ttl = timedelta(minutes=settings.thread_ttl_minutes)
     return ServiceContainer(
         chat=ChatService(unit_of_work_factory, graph, prompts, clock, ttl),

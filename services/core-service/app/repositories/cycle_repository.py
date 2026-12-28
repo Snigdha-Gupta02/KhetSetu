@@ -8,7 +8,7 @@ from khetsetu_shared.contracts.farm import CycleCreate
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.models.farm_models import CropCycle
+from app.models.farm_models import CropCycle, FarmField
 from app.repositories.paging import fetch_page
 from app.repositories.void_queries import VoidQueries
 
@@ -50,6 +50,19 @@ class CycleRepository:
             .where(CropCycle.field_id == field_id, CropCycle.voided_at.is_(None))
         )
         return await self._session.scalar(statement) or 0
+
+    async def all_for_farmer(self, farmer_id: UUID) -> list[CropCycle]:
+        """Return every active crop cycle on the farmer's active fields."""
+        statement = (
+            select(CropCycle)
+            .join(FarmField, CropCycle.field_id == FarmField.id)
+            .where(
+                FarmField.farmer_id == farmer_id,
+                FarmField.voided_at.is_(None),
+                CropCycle.voided_at.is_(None),
+            )
+        )
+        return list((await self._session.scalars(statement)).all())
 
     async def void(self, cycle_id: UUID, reason: str) -> None:
         """Void the crop cycle."""
