@@ -17,6 +17,7 @@ logger = logging.getLogger(__name__)
 
 API_PREFIX = "/internal/v1"
 HTTP_ERROR_THRESHOLD = 400
+NO_CONTENT = 204
 MILLISECONDS_PER_SECOND = 1000
 
 
@@ -72,6 +73,8 @@ class CoreHttp:
 
     @staticmethod
     def _read_body(response: httpx.Response) -> Any:
+        if response.status_code == NO_CONTENT:
+            return None
         try:
             body = response.json()
         except ValueError as error:

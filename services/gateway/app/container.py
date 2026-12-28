@@ -9,7 +9,10 @@ import httpx
 from app.clients.agent_client import AgentClient
 from app.clients.auth_client import AuthClient
 from app.clients.core_http import CoreHttp
+from app.clients.expense_client import ExpenseClient
 from app.clients.farmer_client import FarmerClient
+from app.clients.field_client import CycleClient, FieldClient
+from app.clients.master_client import CropClient, SeasonClient
 from app.core.config import GatewaySettings
 from app.core.token_codec import TokenCodec
 from app.services.auth_service import AuthService
@@ -23,6 +26,11 @@ class GatewayContainer:
     auth: AuthService
     agents: AgentClient
     farmers: FarmerClient
+    fields: FieldClient
+    cycles: CycleClient
+    expenses: ExpenseClient
+    crops: CropClient
+    seasons: SeasonClient
 
 
 def build_container(settings: GatewaySettings, http_client: httpx.AsyncClient) -> GatewayContainer:
@@ -34,4 +42,9 @@ def build_container(settings: GatewaySettings, http_client: httpx.AsyncClient) -
         auth=AuthService(AuthClient(core_http), token_codec),
         agents=AgentClient(core_http),
         farmers=FarmerClient(core_http),
+        fields=FieldClient(core_http),
+        cycles=CycleClient(core_http),
+        expenses=ExpenseClient(core_http),
+        crops=CropClient(core_http),
+        seasons=SeasonClient(core_http),
     )

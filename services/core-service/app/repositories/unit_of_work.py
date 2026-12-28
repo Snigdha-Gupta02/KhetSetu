@@ -7,7 +7,13 @@ from types import TracebackType
 from typing import Protocol
 
 from app.core.database import DatabaseManager
+from app.repositories.cycle_repository import CycleRepository
+from app.repositories.expense_repository import ExpenseRepository
+from app.repositories.farm_ports import CycleStore, ExpenseStore, FieldStore
 from app.repositories.farmer_repository import FarmerRepository
+from app.repositories.field_repository import FieldRepository
+from app.repositories.master_ports import CropStore, SeasonStore
+from app.repositories.master_repositories import CropRepository, SeasonRepository
 from app.repositories.ports import FarmerStore, UserStore
 from app.repositories.user_repository import UserRepository
 
@@ -17,6 +23,11 @@ class UnitOfWork(Protocol):
 
     users: UserStore
     farmers: FarmerStore
+    fields: FieldStore
+    cycles: CycleStore
+    expenses: ExpenseStore
+    crops: CropStore
+    seasons: SeasonStore
 
     async def __aenter__(self) -> UnitOfWork:
         """Begin the transaction."""
@@ -37,6 +48,11 @@ class DatabaseUnitOfWork:
 
     users: UserRepository
     farmers: FarmerRepository
+    fields: FieldRepository
+    cycles: CycleRepository
+    expenses: ExpenseRepository
+    crops: CropRepository
+    seasons: SeasonRepository
 
     def __init__(self, database: DatabaseManager) -> None:
         """Remember the manager that opens sessions."""
@@ -48,6 +64,11 @@ class DatabaseUnitOfWork:
         session = await self._stack.enter_async_context(self._database.session())
         self.users = UserRepository(session)
         self.farmers = FarmerRepository(session)
+        self.fields = FieldRepository(session)
+        self.cycles = CycleRepository(session)
+        self.expenses = ExpenseRepository(session)
+        self.crops = CropRepository(session)
+        self.seasons = SeasonRepository(session)
         return self
 
     async def __aexit__(
