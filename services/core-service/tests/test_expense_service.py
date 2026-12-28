@@ -1,5 +1,6 @@
 import pytest
-from khetsetu_shared.contracts.common import PageRequest
+from app.models import AuditEntry
+from khetsetu_shared.contracts.common import PageRequest, Source
 from khetsetu_shared.contracts.farm import VoidRequest
 from khetsetu_shared.errors import (
     ConfirmationRequiredError,
@@ -7,6 +8,7 @@ from khetsetu_shared.errors import (
     PermissionDeniedError,
     ValidationAppError,
 )
+from sqlalchemy import select
 
 from tests.farm_world import cycle_body, expense_body, field_body
 
@@ -98,3 +100,14 @@ async def test_voided_expense_no_longer_counts_as_duplicate(world):
     created = await expenses.create_expense(world.agent, world.farmer.id, expense_body())
     await expenses.void_expense(world.agent, created.id, REASON)
     await expenses.create_expense(world.agent, world.farmer.id, expense_body())
+
+
+@pytest.mark.parametrize("source", list(Source))
+async def test_creation_is_audited_with_its_source(world, database, source):
+    actor = world.agent.model_copy(update={"source": source})
+    created = await world.container.expenses.create_expense(actor, world.farmer.id, expense_body())
+    async with database.session() as session:
+        rows = (await session.execute(select(AuditEntry))).scalars().all()
+    assert [(row.entity_id, row.source, row.actor_id) for row in rows] == [
+        (created.id, source, actor.id)
+    ]

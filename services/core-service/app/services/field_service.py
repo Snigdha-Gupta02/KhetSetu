@@ -18,6 +18,8 @@ from app.services.farmer_access import FarmerAccessGuard
 
 logger = logging.getLogger(__name__)
 
+FIELD_ENTITY = "field"
+
 
 class FieldService:
     """Creates, lists and voids fields."""
@@ -51,6 +53,7 @@ class FieldService:
             await self._warn_if_over_total_land(unit_of_work, farmer, data)
             field = await unit_of_work.fields.add_field(farmer_id, data, actor.id)
             created = FieldRead.model_validate(field)
+            await unit_of_work.audit.record_creation(actor, FIELD_ENTITY, created.id)
         logger.info("Field %s created by %s", created.id, actor.id)
         return created
 

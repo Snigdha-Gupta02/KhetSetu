@@ -6,6 +6,7 @@ from decimal import Decimal
 from typing import Protocol
 from uuid import UUID
 
+from khetsetu_shared.contracts.common import Actor
 from khetsetu_shared.contracts.farm import CycleCreate, ExpenseCreate, FieldCreate
 
 
@@ -30,6 +31,14 @@ class ExpenseRecord(Protocol):
 
     id: UUID
     farmer_id: UUID
+
+
+class AuditStore(Protocol):
+    """Storage of the audit log."""
+
+    async def record_creation(self, actor: Actor, entity: str, entity_id: UUID) -> None:
+        """Log that the actor created a record."""
+        ...
 
 
 class FieldStore(Protocol):

@@ -21,18 +21,22 @@ Needs Python 3.11+ and a PostgreSQL server.
 ```
 python -m venv .venv
 .venv\Scripts\activate
-pip install fastapi "uvicorn[standard]" "sqlalchemy[asyncio]" asyncpg alembic pydantic pydantic-settings httpx streamlit pytest pytest-asyncio ruff
+pip install fastapi "uvicorn[standard]" "sqlalchemy[asyncio]" asyncpg alembic pydantic pydantic-settings httpx streamlit langgraph langchain-google-genai pytest pytest-asyncio ruff
 pip install -e shared
 copy .env.example .env
 ```
 
-Fill `.env` (database URLs, `JWT_SECRET`, `INTERNAL_API_KEY`, service URLs, `ADMIN_USERNAME`, `ADMIN_PASSWORD`). Create two empty databases, one for the app and one for tests.
+Fill `.env` (database URLs, `JWT_SECRET`, `INTERNAL_API_KEY`, service URLs (`CORE_SERVICE_URL`, `AI_SERVICE_URL`), `GEMINI_API_KEY`, `GEMINI_MODEL`, `ADMIN_USERNAME`, `ADMIN_PASSWORD`). Create two empty databases, one for the app and one for tests.
 
 ```
 cd services/core-service
 python -m alembic upgrade head
 python -m app.cli.seed_admin
 python -m uvicorn app.main:create_app --factory --port 8001
+
+cd services/ai-orchestrator
+python -m alembic upgrade head
+python -m uvicorn app.main:create_app --factory --port 8002
 
 cd services/gateway
 python -m uvicorn app.main:create_app --factory --port 8000

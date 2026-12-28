@@ -9,13 +9,17 @@ import streamlit as st
 from khetsetu_shared.contracts.common import Role
 
 from app.clients.api_client import ApiClient
+from app.clients.chat_api import ChatApi
 from app.clients.farm_api import FarmApi
 from app.controllers.admin_controller import AdminController
 from app.controllers.agent_controller import AgentController
+from app.controllers.chat_controller import ChatController
 from app.controllers.login_controller import LoginController
+from app.core.chat_session import ChatSession
 from app.core.config import FrontendSettings
 from app.core.session_manager import SessionManager
 from app.views.admin_views import render_agents_view, render_master_view
+from app.views.chat_view import render_chat_view
 from app.views.entry_forms_view import render_forms_view
 from app.views.farmer_records_view import render_records_view
 from app.views.home_view import render_home_view
@@ -44,6 +48,9 @@ def build_pages(role: Role | None, session: SessionManager) -> dict[str, Callabl
         pages["Master data"] = lambda: render_master_view(admin)
     elif role == Role.AGENT:
         agent = AgentController(farm_api, session)
+        chat_session = ChatSession(st.session_state)
+        chat = ChatController(ChatApi(build_api_client()), session, chat_session)
+        pages["Chat"] = lambda: render_chat_view(chat, chat_session)
         pages["My farmers"] = lambda: render_records_view(agent)
         pages["Forms"] = lambda: render_forms_view(agent)
     return pages

@@ -44,7 +44,7 @@ def test_admin_creates_agent_and_agent_can_log_in(client):
         headers=INTERNAL,
     )
     assert login.status_code == 200
-    assert login.json() == {"id": created.json()["id"], "role": "AGENT"}
+    assert login.json() == {"id": created.json()["id"], "role": "AGENT", "source": "FORM"}
 
 
 def test_agent_cannot_create_agents(client):
@@ -86,7 +86,7 @@ def test_farmer_flow_with_access_rules(client):
     login = client.post(
         "/internal/v1/auth/farmer", json={"phone": "9876543210", "pin": "1234"}, headers=INTERNAL
     )
-    assert login.json() == {"id": farmer_id, "role": "FARMER"}
+    assert login.json() == {"id": farmer_id, "role": "FARMER", "source": "FORM"}
 
 
 def test_invalid_farmer_body_and_agent_cannot_assign(client):

@@ -13,13 +13,13 @@ from khetsetu_shared.contracts.common import (
     Season,
     SoilType,
 )
+from khetsetu_shared.database import enum_column
 from sqlalchemy import Date, ForeignKey, Index, Integer, Numeric, String, text
 from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.core.constants import SCHEMA_NAME
 from app.models.base import Base, RecordMixin
-from app.models.columns import enum_column
 
 NAME_LENGTH = 100
 ITEM_LENGTH = 120
