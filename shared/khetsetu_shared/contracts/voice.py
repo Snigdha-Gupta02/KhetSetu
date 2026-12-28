@@ -12,6 +12,7 @@ from khetsetu_shared.contracts.chat import ChatResponse
 from khetsetu_shared.contracts.common import Language
 
 MAX_AUDIO_CHARS = 900_000
+MAX_CONTEXT_LENGTH = 150
 WAV_TYPES = ("audio/wav", "audio/x-wav")
 SPEECH_TYPE = "audio/wav"
 
@@ -43,11 +44,12 @@ class AudioClip(BaseModel):
 
 
 class VoiceRequest(BaseModel):
-    """What a person said, optionally continuing an earlier conversation."""
+    """What a person said, with any words the screen adds in front of it, such as the farmer."""
 
     audio: AudioClip
     thread_id: UUID | None = None
     language: Language = Language.EN
+    context: str = Field(default="", max_length=MAX_CONTEXT_LENGTH)
 
     @model_validator(mode="after")
     def validate_recording(self) -> VoiceRequest:

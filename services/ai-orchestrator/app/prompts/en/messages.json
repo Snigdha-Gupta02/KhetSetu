@@ -1,6 +1,6 @@
 {
-  "refused_role": "Sorry, you are not allowed to use this helper.",
-  "no_fit": "Sorry, I can't help with that.",
+  "refused_role": "I can only help with farmer records and their accounts: adding fields, crop cycles and expenses, and checking a farmer's balance sheet.",
+  "no_fit": "I can only help with farmer records and their accounts: adding fields, crop cycles and expenses, and checking a farmer's balance sheet.",
   "not_available": "This helper is not available yet.",
   "awaiting_answer": "Please answer Yes or No to the summary above.",
   "saved": "Saved.",

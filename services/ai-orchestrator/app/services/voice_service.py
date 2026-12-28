@@ -38,11 +38,10 @@ class VoiceChatService:
         transcript = (await self._listener.transcribe(request.audio)).strip()
         if not transcript:
             raise ValidationAppError(NOTHING_HEARD)
-        if len(transcript) > MAX_MESSAGE_LENGTH:
+        text = f"{request.context} {transcript}".strip()
+        if len(text) > MAX_MESSAGE_LENGTH:
             raise ValidationAppError(TOO_LONG)
-        message = ChatRequest(
-            message=transcript, thread_id=request.thread_id, language=request.language
-        )
+        message = ChatRequest(message=text, thread_id=request.thread_id, language=request.language)
         reply = await self._chat.chat(actor, message)
         return VoiceResponse(
             transcript=transcript, reply=reply, speech=await self._speech_for(reply.message)
