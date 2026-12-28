@@ -13,7 +13,7 @@ from app.controllers.agent_controller import AgentController
 from app.controllers.money_controller import MoneyController
 from app.views import record_rows
 from app.views.correction_form import Correctable, render_correction
-from app.views.form_helpers import load_page, pick
+from app.views.form_helpers import load_page, pick, show_rows
 
 
 @dataclass(frozen=True)
@@ -93,14 +93,6 @@ def render_tables(records: FarmerRecords) -> None:
     with incomes_tab:
         rows = record_rows.income_rows(records.incomes, records.crop_names)
         show_rows(rows, "No incomes recorded")
-
-
-def show_rows(rows: list[dict], empty_message: str) -> None:
-    """Show rows as a table, or a message when there are none."""
-    if rows:
-        st.dataframe(rows, hide_index=True)
-    else:
-        st.info(empty_message)
 
 
 def corrections(

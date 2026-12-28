@@ -39,6 +39,14 @@ def show_table(items: Sequence[BaseModel], empty_message: str) -> None:
         st.info(empty_message)
 
 
+def show_rows(rows: list[dict], empty_message: str) -> None:
+    """Show rows as a table, or a message when there are none."""
+    if rows:
+        st.dataframe(rows, hide_index=True)
+    else:
+        st.info(empty_message)
+
+
 def pick(
     label: str, items: Sequence[ItemT], describe: Callable[[ItemT], str], key: str | None = None
 ) -> ItemT | None:
